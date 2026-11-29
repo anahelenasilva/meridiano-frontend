@@ -10,7 +10,7 @@ The skills speak in terms of five canonical triage roles. This repo maps three o
 
 The "needs triage" and "needs info" roles are unused here. When a skill asks for either, apply no label.
 
-Applying `agent:implement` starts a build run: the factory builds the issue and opens a draft PR (README, Software factory). Apply it only when the issue is specced. The workflows also set `needs-a-human` on their own when a run stops and hands the issue back.
+Applying `agent:implement` starts a build run: the factory builds the issue and opens a draft PR (README, Software factory). Apply it only when the issue is specced. `agent-explore.yml` also sets `needs-a-human` on its own when an explore run stops and hands the issue back.
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
