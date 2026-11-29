@@ -17,7 +17,7 @@ module.exports = {
     {
       name: "fetch-wrapper-through-hooks",
       comment:
-        "Only query hooks (src/hooks/), src/services/ and AuthContext may import the fetch wrapper. Call a query hook from src/hooks/useApi.ts instead, and import shared types from @/types.",
+        "Only hooks in src/hooks/, src/services/ and AuthContext may import the fetch wrapper. Call a query hook from src/hooks/useApi.ts instead, and import shared types from @/types.",
       severity: "error",
       from: {
         path: "^src/",
