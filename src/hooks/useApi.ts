@@ -43,9 +43,9 @@ import {
 import type {
   Article,
   ArticleDetailResponse,
-  AskModel,
   ArticlesQueryParams,
   ArticlesResponse,
+  AskModel,
   AudioJobsResponse,
   AudioLibraryResponse,
   BookmarksResponse,
