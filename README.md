@@ -106,6 +106,17 @@ Agents build and review issues in GitHub Actions. You start each step with a lab
 | `agent:review` | a PR | `agent-review.yml` | A fresh agent reviews the PR, fixes what it can, comments the rest, marks it ready |
 | `agent:implement-spec` | a spec issue | `agent-implement-spec.yml` | Cuts the spec into `agent:queued` tickets, then builds them one run at a time. A ticket waits until the PRs of the tickets it depends on merge |
 
+The workflows set these state labels themselves. Don't apply them by hand:
+
+| Label | On | Set by | Means |
+| --- | --- | --- | --- |
+| `agent:exploring` | an issue | `agent-explore.yml` | An explore run has the issue. It comes off when the run moves the issue on |
+| `agent:in-progress` | an issue or PR | `agent-implement.yml`, `agent-review.yml`, `agent-implement-spec.yml` | A build or review run has it. It comes off when the run ends |
+| `agent:queued` | an issue | `agent-implement-spec.yml` | A ticket cut from a spec, waiting its turn |
+| `agent:awaiting-merge` | an issue | `agent-implement-spec.yml` | The ticket's draft PR is open. Merging the PR closes the ticket |
+| `agent:blocked` | an issue or PR | every `agent-*.yml` | A run failed here. Its comment says how to retry |
+| `needs-a-human` | an issue | `agent-explore.yml` | The factory stopped here. A person decides or builds it |
+
 Nothing merges on its own. The agent scripts and prompts live in `.sandcastle/agent-workflows/`. The jobs have no backend, so agents take their screenshots against mocked `/api` answers, per `.sandcastle/agent-workflows/shared/screenshots.md`.
 
 ## Learn More
