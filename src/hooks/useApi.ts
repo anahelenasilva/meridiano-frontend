@@ -4,7 +4,6 @@ import {
   archiveArticle,
   ask,
   fetchAskModels,
-  type AskModel,
   type AskTurnInput,
   checkBookmark,
   createArticleByLink,
@@ -44,6 +43,7 @@ import {
 import type {
   Article,
   ArticleDetailResponse,
+  AskModel,
   ArticlesQueryParams,
   ArticlesResponse,
   AudioJobsResponse,

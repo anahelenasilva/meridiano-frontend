@@ -28,6 +28,7 @@
 | Testing     | Vitest + React Testing Library                   |
 | Package Mgr | pnpm                                             |
 | Linting     | ESLint (flat config)                             |
+| Boundaries  | dependency-cruiser (`.dependency-cruiser.cjs`)   |
 
 ---
 
@@ -40,6 +41,8 @@ Server data moves through three layers:
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGeneration` are the two other callers of the wrapper.
+
+`pnpm lint:boundaries` checks these rules with dependency-cruiser and fails on an import cycle or an import that skips a layer; `.dependency-cruiser.cjs` lists each rule and what to do instead.
 
 ---
 

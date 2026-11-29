@@ -23,7 +23,8 @@ logic out of JSX into a hook or helper a test can call, extracting a shared
 component, writing the tests a component lacks, the test a `## Done when`
 item needs. Old code the diff moved or touched is yours too, even when it was
 already like this before it moved. A fix is done when `pnpm lint`,
-`pnpm typecheck`, `pnpm test` and `pnpm build` pass. src/types/api.ts is
+`pnpm typecheck`, `pnpm lint:boundaries`, `pnpm test` and `pnpm build`
+pass. src/types/api.ts is
 generated: when PR Checks would find it stale, run `pnpm generate:api-types`
 and commit the file, and never edit it by hand. Commit each fix on its own.
 The workflow pushes your commits. Leave `.github/` untouched.

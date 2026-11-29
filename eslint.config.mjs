@@ -16,6 +16,11 @@ export default defineConfig([
       "react-refresh/only-export-components": "warn",
     },
   },
+  {
+    // .dependency-cruiser.cjs is CommonJS: `module` and `require` are globals.
+    files: ["**/*.cjs"],
+    languageOptions: { sourceType: "commonjs" },
+  },
   globalIgnores([
     "archive/**",
     "dist/**",

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppendNote, useAsk, useAskModels } from "@/hooks/useApi";
-import type { AskModel } from "@/services/api";
+import type { AskModel } from "@/types";
 import { getErrorMessage } from "@/utils/api-error";
 
 type NoteSave = { state: "saving" } | { state: "saved" } | { state: "failed"; error: string };

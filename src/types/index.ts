@@ -211,3 +211,11 @@ export interface ArticlesQueryParams {
   category?: string;
   archiveScope?: ArchiveScope;
 }
+
+export type AskModel = components["schemas"]["AskModelDto"];
+
+export interface EnqueueTranscriptionsResponse {
+  accepted: string[];
+  skipped: string[];
+  rejected: { url: string; reason: string }[];
+}
