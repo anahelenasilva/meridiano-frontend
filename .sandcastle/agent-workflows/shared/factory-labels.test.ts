@@ -32,7 +32,7 @@ describe("factory labels in the docs", () => {
   });
 
   it("triage-labels.md names no retired triage label", () => {
-    expect(read("docs/agents/triage-labels.md")).not.toMatch(/ready-for-agent|ready-for-human|needs-triage|needs-info/);
+    expect(read("docs/agents/triage-labels.md")).not.toMatch(/ready-for-(agent|human)|needs-(triage|info)/);
   });
 
   it("triage-labels.md maps the AFK and human roles to factory labels", () => {
