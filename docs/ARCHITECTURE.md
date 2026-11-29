@@ -42,7 +42,7 @@ Server data moves through three layers:
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGeneration` are the two other callers of the wrapper.
 
-`pnpm lint:boundaries` checks these rules with dependency-cruiser and fails on an import cycle or an import that skips a layer; `.dependency-cruiser.cjs` lists each rule and what to do instead.
+`pnpm lint:boundaries` checks these rules with dependency-cruiser. It fails on an import cycle, on app code outside `src/hooks/`, `src/services/` and `AuthContext` importing `src/services/`, on a page imported from anywhere but `App.tsx`, on a UI primitive importing app code, on helpers, types, services or hooks importing components or pages, and on app code importing a test file. `.dependency-cruiser.cjs` lists each rule and what to do instead.
 
 ---
 
