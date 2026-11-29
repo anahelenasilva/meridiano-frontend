@@ -157,6 +157,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 | Playwright            | End-to-end tests in `e2e/`     |
 
 - Tests sit next to the module they cover as `<module>.test.ts(x)`.
+- Tests of repo-root config, which Vitest's `src/**` include cannot reach, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs`.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - Query by role, label or text, and use `data-testid` only as a last resort.
