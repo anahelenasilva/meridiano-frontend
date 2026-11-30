@@ -46,6 +46,9 @@ jobs:
       - name: Run typecheck
         run: pnpm typecheck
 
+      - name: Run boundaries check
+        run: pnpm lint:boundaries
+
       - name: Run tests
         run: pnpm test
 
