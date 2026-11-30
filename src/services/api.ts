@@ -2,6 +2,7 @@ import {
   ArticleDetailResponse,
   ArticlesQueryParams,
   ArticlesResponse,
+  AskModel,
   AudioJobsResponse,
   AudioLibraryResponse,
   BookmarksResponse,
@@ -9,6 +10,7 @@ import {
   BriefingsResponse,
   Category,
   CategoryWithCount,
+  EnqueueTranscriptionsResponse,
   Note,
   UpdateArticlePayload,
   YouTubeChannel,
@@ -415,12 +417,6 @@ export async function fetchTranscription(id: string, includeAudio = true) {
   return apiFetch<YouTubeTranscriptionDetailResponse>(`/api/youtube/transcriptions/${id}${query}`);
 }
 
-export type EnqueueTranscriptionsResponse = {
-  accepted: string[];
-  skipped: string[];
-  rejected: { url: string; reason: string }[];
-};
-
 export async function createTranscriptions(
   urls: string[],
   channelId: string,
@@ -500,7 +496,6 @@ export async function appendToNote(
 
 export type AskTurnInput = components["schemas"]["AskTurnDto"];
 export type AskResponse = components["schemas"]["AskResponseDto"];
-export type AskModel = components["schemas"]["AskModelDto"];
 
 export async function fetchAskModels(): Promise<AskModel[]> {
   return typedApiFetch("/api/ask/models", "get");

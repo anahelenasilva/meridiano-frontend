@@ -28,6 +28,7 @@
 | Testing     | Vitest + React Testing Library                   |
 | Package Mgr | pnpm                                             |
 | Linting     | ESLint (flat config)                             |
+| Boundaries  | dependency-cruiser (`.dependency-cruiser.cjs`)   |
 
 ---
 
@@ -40,6 +41,8 @@ Server data moves through three layers:
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGeneration` are the two other callers of the wrapper.
+
+`pnpm lint:boundaries` checks these rules with dependency-cruiser. It fails on an import cycle, on app code outside `src/hooks/`, `src/services/` and `AuthContext` importing `src/services/`, on a page imported from anywhere but `App.tsx`, on a UI primitive importing app code, on helpers, types, services or hooks importing components or pages, and on app code importing a test file. `.dependency-cruiser.cjs` lists each rule and what to do instead.
 
 ---
 
@@ -154,6 +157,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 | Playwright            | End-to-end tests in `e2e/`     |
 
 - Tests sit next to the module they cover as `<module>.test.ts(x)`.
+- Tests of repo-root config, which Vitest's `src/**` include cannot reach, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs`.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - Query by role, label or text, and use `data-testid` only as a last resort.

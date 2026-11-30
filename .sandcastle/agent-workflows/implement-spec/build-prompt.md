@@ -23,8 +23,9 @@ Read docs/ARCHITECTURE.md and docs/agents/domain.md.
 - The review workflow checks you against the ticket's `## Done when`. Reread
   it before you stop.
 - These must pass, the same checks PR Checks runs: `pnpm lint`,
-  `pnpm typecheck`, `pnpm test`, `pnpm build`. `pnpm test:e2e` needs the
-  backend, which this job does not have, so leave it.
+  `pnpm typecheck`, `pnpm lint:boundaries`, `pnpm test`, `pnpm build`.
+  `pnpm test:e2e` needs the backend, which this job does not have, so leave
+  it.
 - When the change shows in the UI, save a before and an after screenshot as
   PNGs in /tmp/evidence/, taken the way
   .sandcastle/agent-workflows/shared/screenshots.md says. Take the before

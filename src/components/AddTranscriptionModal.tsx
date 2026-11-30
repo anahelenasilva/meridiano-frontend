@@ -25,7 +25,7 @@ import { toast } from "@/utils/toast";
 import { MESSAGES } from "@/constants/messages";
 import { getErrorMessage } from "@/utils/api-error";
 import { parseVideoUrls } from "@/utils/parse-video-urls";
-import type { EnqueueTranscriptionsResponse } from "@/services/api";
+import type { EnqueueTranscriptionsResponse } from "@/types";
 
 // Mirrors the backend's @ArrayMaxSize on the batch DTO. Guarding here keeps
 // the user out of Nest's array-shaped validation error, which the shared
