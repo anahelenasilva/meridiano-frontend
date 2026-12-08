@@ -34,6 +34,15 @@ export function meridianoDayString(instant: Date): string {
   return format(instant, "yyyy-MM-dd", { in: inMeridianoZone });
 }
 
+/**
+ * The `yyyy-MM-dd` of a day already held as a local `Date`, such as one
+ * `meridianoDay` returned or calendar arithmetic on it, for a date input or an
+ * API date filter.
+ */
+export function localDayString(day: Date): string {
+  return format(day, "yyyy-MM-dd");
+}
+
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 // Timestamp text with a space or `T` separator and an optional zone: Postgres
 // text such as `2026-10-26 01:00:00` or `2026-10-26 01:00:00.5+00`, and ISO

@@ -11,6 +11,7 @@
 - [Contexts](#contexts)
 - [Routing and the auth gate](#routing-and-the-auth-gate)
 - [Testing](#testing)
+- [Rules](#rules)
 - [Design decisions](#design-decisions)
 
 ---
@@ -166,7 +167,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 | Playwright            | End-to-end tests in `e2e/`     |
 
 - Tests sit next to the module they cover as `<module>.test.ts(x)`.
-- Tests of repo-root config, which Vitest's `src/**` include cannot reach, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs`.
+- Tests of repo-root config, which sits outside Vitest's `src/**` include, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs` and `src/test/eslint-guardrails.test.ts` for `eslint.config.mjs`. Tests of `e2e/` helpers sit next to them as `e2e/*.test.ts` and run in Vitest. Each Playwright project sets `testMatch`, so Playwright skips them.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - A test that stubs `fetch` imports `jsonResponse`, `emptyResponse` and `installFetchRoutes` from `src/test/fetch-stub.ts` instead of building its own response objects. `jsonResponse(body, status)` builds a JSON response; `emptyResponse(status)` builds one with no body, such as a 204; `installFetchRoutes(fetchMock, routes)` answers each request from a table keyed `"<METHOD> <url fragment>"`, first match wins, and answers anything unrouted with `{}`. A page test renders through `renderWithProviders(ui, url)` from `src/test/render-with-providers.tsx`, which supplies a fresh `QueryClientProvider` with retries off and a `MemoryRouter`; wrap the page in `<Routes>` when it reads route params. Keep a local `renderPage` only as a one-line call to it, or when the page needs other providers.
@@ -174,11 +175,24 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - The e2e suite needs no backend. `playwright.config.ts` starts only Vite, on its own port with `VITE_API_BASE_URL` set to that origin, so every API call is a same-origin `/api` request. The fixture in `e2e/fixtures.ts` answers each one from `e2e/mock-data.ts`, whose bodies are typed against the generated `src/types/api.ts` (or the app's own types in `src/types/` where the spec declares no body), and fails the test naming any `/api` request with no answer. A test adds or overrides answers with `api.answer(...)`. Signed-in projects load a fake session from `e2e/e2e-target.ts`; nothing logs in. `e2e/login.spec.ts` is the one test of the login form, with the login request mocked.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes the caller's storage-state file.
+- `pnpm typecheck` also type-checks the TypeScript in `e2e/` and `playwright.config.ts`, through the root `tsconfig.json`.
 
 ```bash
 pnpm test        # Vitest, single run
 pnpm test:e2e    # Playwright, starts the frontend only and mocks /api
 ```
+
+---
+
+## Rules
+
+`pnpm lint` enforces two rules in `src/`: a date a person reads is formatted through `src/utils/meridiano-day.ts` (no `format` from `date-fns`, no `new Intl.DateTimeFormat` and no `toLocale*String()` elsewhere; a number goes through `Intl.NumberFormat`), and a bare read of a browser global that looks like a local, such as `status` or `event`, fails. The rules below need a reviewer.
+
+1. An async result (a mutation's `onSuccess`, or an awaited `mutateAsync`) never replaces state the user changed while it ran, because the user's edit is newer than the request that just finished.
+2. A domain value that has a named type is passed as that type, not as a boolean or an inline string union, because the named type is the one place a new value gets added, e.g. `SourceType` in `src/types/index.ts`, `ArchiveScope`.
+3. A helper with no React in it (a URL or string builder) lives in `src/utils/`, not in a hook module, because a component should not import a hook module only for a helper.
+4. Behaviour tested at a hook is not tested again through the page, apart from one test that checks the page wires the hook in, because a second copy has to change with every hook change and proves nothing new.
+5. An e2e step that navigates waits for the new URL, or an element only that page has, before it asserts on the next page, because otherwise the assertion can pass or fail on the page being left.
 
 ---
 
