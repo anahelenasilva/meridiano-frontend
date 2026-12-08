@@ -2,7 +2,7 @@ export const MESSAGES = {
   SUCCESS: {
     ARTICLE_ARCHIVED: 'Article archived',
     ARTICLE_UNARCHIVED: 'Article restored',
-    AUDIO_GENERATION_QUEUED: 'Audio is being generated. Please refresh the page soon.',
+    AUDIO_GENERATION_QUEUED: "Audio Summary queued. It will play on this page when it's ready.",
     FEEDBACK_SENT: 'Issue created',
   },
 

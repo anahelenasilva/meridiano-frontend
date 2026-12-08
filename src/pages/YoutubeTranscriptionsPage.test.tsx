@@ -319,3 +319,111 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
     }
   });
 });
+
+describe("YoutubeTranscriptionsPage follows Audio Generation Jobs without a reload", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it("moves a row's badge from Queued to Generating to Audio", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let stage: "queued" | "generating" | "done" = "queued";
+      installFetchRoutes({
+        list: () =>
+          Promise.resolve(
+            jsonResponse({
+              ...TRANSCRIPTIONS_RESPONSE,
+              transcriptions: TRANSCRIPTIONS_RESPONSE.transcriptions.map((t) =>
+                t.id === "tr-1" ? { ...t, has_audio: stage === "done" } : t,
+              ),
+            }),
+          ),
+        audioJobs: () =>
+          Promise.resolve(
+            jsonResponse({
+              jobs:
+                stage === "done"
+                  ? []
+                  : [{ source_type: "transcription", source_id: "tr-1", state: stage, error: null }],
+            }),
+          ),
+      });
+      renderPage();
+
+      fireEvent.click(await screen.findByText("Augusto Galego"));
+      expect(await screen.findByText("Queued")).toBeInTheDocument();
+
+      stage = "generating";
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await screen.findByText("Generating")).toBeInTheDocument();
+
+      stage = "done";
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await screen.findByText("Audio")).toBeInTheDocument();
+      expect(screen.queryByText("Generating")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows Queued on a transcription added with Generate audio ticked", async () => {
+    let added = false;
+    const addedVideo = {
+      ...TRANSCRIPTIONS_RESPONSE.transcriptions[0],
+      id: "tr-3",
+      videoId: "v3",
+      videoTitle: "Video Three",
+      videoUrl: "https://youtube.com/watch?v=v3",
+    };
+    installFetchRoutes({
+      list: () =>
+        Promise.resolve(
+          jsonResponse({
+            ...TRANSCRIPTIONS_RESPONSE,
+            transcriptions: added
+              ? [addedVideo, ...TRANSCRIPTIONS_RESPONSE.transcriptions]
+              : TRANSCRIPTIONS_RESPONSE.transcriptions,
+          }),
+        ),
+      audioJobs: () =>
+        Promise.resolve(
+          jsonResponse({
+            jobs: added
+              ? [{ source_type: "transcription", source_id: "tr-3", state: "queued", error: null }]
+              : [],
+          }),
+        ),
+    });
+    const routes = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
+      const method = (options.method || "GET").toUpperCase();
+      if (method === "GET" && url.includes("/api/youtube/channels")) {
+        return Promise.resolve(jsonResponse([{ id: "ch-1", name: "Augusto Galego", enabled: true }]));
+      }
+      if (method === "POST" && url.includes("/api/youtube/transcriptions")) {
+        added = true;
+        return Promise.resolve(jsonResponse({ queued: 1, jobs: [] }));
+      }
+      return routes(url, options);
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByText("Augusto Galego"));
+    await screen.findByText("Video One");
+    expect(screen.queryByText("Queued")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /add video/i }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/video urls/i), {
+      target: { value: "https://youtu.be/v3" },
+    });
+    fireEvent.click(within(dialog).getByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: "Augusto Galego" }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /generate audio/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /add videos/i }));
+
+    await screen.findByText("Video Three");
+    expect(await screen.findByText("Queued")).toBeInTheDocument();
+  });
+});
