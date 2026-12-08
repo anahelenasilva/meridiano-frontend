@@ -61,22 +61,16 @@ describe("formatMeridiano", () => {
   });
 });
 
-describe("formatMeridiano in the hour Lisbon skips at the spring clock change", () => {
-  // Lisbon jumps from 01:00 to 02:00 on 2026-03-29. 04:30Z is 01:30 in Sao
-  // Paulo, a local time Lisbon does not have that night.
-  pinZone("Europe/Lisbon");
+// Each zone springs forward over an hour that is a plain night hour in Sao
+// Paulo: Lisbon skips 01:00-02:00 on 2026-03-29 and New York skips 02:00-03:00
+// on 2026-03-08. A label rebuilt as a local Date in that zone lands one hour late.
+describe.each([
+  { zone: "Europe/Lisbon", instant: "2026-03-29T04:30:00Z", label: "1:30 AM" },
+  { zone: "America/New_York", instant: "2026-03-08T05:30:00Z", label: "2:30 AM" },
+])("formatMeridiano in the hour $zone skips at the spring clock change", ({ zone, instant, label }) => {
+  pinZone(zone);
 
-  it("shows the Sao Paulo time, not one hour later", () => {
-    expect(formatMeridiano("2026-03-29T04:30:00Z", "h:mm a")).toBe("1:30 AM");
-  });
-});
-
-describe("formatMeridiano in the hour New York skips at the spring clock change", () => {
-  // New York jumps from 02:00 to 03:00 on 2026-03-08. 05:30Z is 02:30 in Sao
-  // Paulo, a local time New York does not have that night.
-  pinZone("America/New_York");
-
-  it("shows the Sao Paulo time, not one hour later", () => {
-    expect(formatMeridiano("2026-03-08T05:30:00Z", "h:mm a")).toBe("2:30 AM");
+  it(`shows ${instant} as the Sao Paulo time ${label}, not one hour later`, () => {
+    expect(formatMeridiano(instant, "h:mm a")).toBe(label);
   });
 });
