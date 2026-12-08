@@ -1,4 +1,5 @@
-// Types for sign-in.mjs, so TypeScript callers (the e2e setup, the tests) get checked.
+// Types for sign-in.mjs, for its TypeScript callers: the e2e setup, the login spec and
+// src/test/sign-in.test.ts. Only the last is under `pnpm typecheck` (tsconfig includes src).
 export declare const RATE_LIMIT_MESSAGE: string;
 export declare function sessionCachePath(): string;
 export declare function readTestCredentials(envPath?: string): { email: string; password: string };
