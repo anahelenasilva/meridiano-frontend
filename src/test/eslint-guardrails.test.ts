@@ -38,6 +38,37 @@ describe("date formatting goes through the Meridiano Day module", () => {
     },
   );
 
+  it("fails on importing format from the date-fns/format subpath", async () => {
+    const errors = await errorsFor(
+      "src/pages/PlantedPage.tsx",
+      'import { format } from "date-fns/format";\nexport const label = format(new Date(), "MMM d");\n',
+    );
+
+    expect(errors.map((e) => e.ruleId)).toEqual(["no-restricted-imports"]);
+    expect(errors[0].message).toContain(MERIDIANO_DAY);
+  });
+
+  it("fails on a new Intl.DateTimeFormat in a page, naming the module", async () => {
+    const errors = await errorsFor(
+      "src/pages/PlantedPage.tsx",
+      'export const label = new Intl.DateTimeFormat("en-US").format(new Date());\n',
+    );
+
+    expect(errors.map((e) => e.ruleId)).toEqual(["no-restricted-syntax"]);
+    expect(errors[0].message).toContain(MERIDIANO_DAY);
+  });
+
+  it("points a number's toLocaleString() at Intl.NumberFormat, which it lets through", async () => {
+    const [banned] = await errorsFor("src/pages/PlantedPage.tsx", "export const count = (1234).toLocaleString();\n");
+    const allowed = await errorsFor(
+      "src/pages/PlantedPage.tsx",
+      'export const count = new Intl.NumberFormat("en-US").format(1234);\n',
+    );
+
+    expect(banned.message).toContain("Intl.NumberFormat");
+    expect(allowed).toEqual([]);
+  });
+
   it("still lets date-fns helpers other than format through", async () => {
     const errors = await errorsFor(
       "src/hooks/PlantedHook.ts",

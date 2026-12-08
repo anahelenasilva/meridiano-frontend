@@ -96,14 +96,23 @@ export default defineConfig([
       ],
       "no-restricted-imports": [
         "error",
-        { paths: [{ name: "date-fns", importNames: ["format"], message: DATE_FORMAT_MESSAGE }] },
+        {
+          paths: [
+            { name: "date-fns", importNames: ["format"], message: DATE_FORMAT_MESSAGE },
+            { name: "date-fns/format", message: DATE_FORMAT_MESSAGE },
+          ],
+        },
       ],
       "no-restricted-syntax": [
         "error",
         ...["toLocaleDateString", "toLocaleString", "toLocaleTimeString"].map((method) => ({
           selector: `CallExpression[callee.property.name='${method}']`,
-          message: `${method}() reads the browser's zone. ${DATE_FORMAT_MESSAGE}`,
+          message: `${method}() on a Date reads the browser's zone. ${DATE_FORMAT_MESSAGE} To format a number, use Intl.NumberFormat.`,
         })),
+        {
+          selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+          message: `Intl.DateTimeFormat defaults to the browser's zone. ${DATE_FORMAT_MESSAGE}`,
+        },
       ],
     },
   },
