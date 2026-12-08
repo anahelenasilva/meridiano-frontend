@@ -1,6 +1,6 @@
 import { MESSAGES } from '@/constants/messages';
 import type { AudioJob } from '@/types';
-import { Headphones, Loader2, RotateCcw } from 'lucide-react';
+import { Headphones, Loader2, RotateCcw, type LucideIcon } from 'lucide-react';
 
 interface AudioSectionProps {
   audio: { presigned_url: string } | null | undefined;
@@ -54,7 +54,7 @@ export function AudioSection({
           <span className="text-sm font-medium">{copy.label}</span>
           <span className="text-sm text-muted-foreground">{copy.detail}</span>
         </div>
-        <GenerateButton onGenerate={onGenerate} disabled isRequesting={false} />
+        <AudioActionButton label="Generate Audio" icon={Headphones} onClick={onGenerate} disabled />
       </div>
     );
   }
@@ -66,19 +66,12 @@ export function AudioSection({
           {MESSAGES.ERROR.AUDIO_GENERATION_FAILED}
           {job.error ? `: ${job.error}` : '.'}
         </p>
-        <button
-          type="button"
-          onClick={() => onGenerate()}
-          disabled={isRequesting}
-          className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {isRequesting ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>Retry</span>
-        </button>
+        <AudioActionButton
+          label="Retry"
+          icon={RotateCcw}
+          onClick={onGenerate}
+          isRequesting={isRequesting}
+        />
       </div>
     );
   }
@@ -88,33 +81,47 @@ export function AudioSection({
       <p className="text-sm text-muted-foreground mb-3">
         {MESSAGES.AUDIO.NOT_AVAILABLE_RETRY}
       </p>
-      <GenerateButton onGenerate={onGenerate} disabled={isRequesting} isRequesting={isRequesting} />
+      <AudioActionButton
+        label="Generate Audio"
+        icon={Headphones}
+        onClick={onGenerate}
+        isRequesting={isRequesting}
+      />
     </div>
   );
 }
 
-function GenerateButton({
-  onGenerate,
-  disabled,
-  isRequesting,
+/**
+ * The Generate Audio and Retry button. It shows a spinner and is unavailable
+ * while the generate request is in flight, and is also unavailable when
+ * `disabled` (a job for this source is already queued or generating).
+ */
+function AudioActionButton({
+  label,
+  icon: Icon,
+  onClick,
+  isRequesting = false,
+  disabled = false,
 }: {
-  onGenerate: () => void;
-  disabled: boolean;
-  isRequesting: boolean;
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+  isRequesting?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={() => onGenerate()}
-      disabled={disabled}
+      onClick={() => onClick()}
+      disabled={disabled || isRequesting}
       className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
     >
       {isRequesting ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       ) : (
-        <Headphones className="h-4 w-4" aria-hidden="true" />
+        <Icon className="h-4 w-4" aria-hidden="true" />
       )}
-      <span>Generate Audio</span>
+      <span>{label}</span>
     </button>
   );
 }
