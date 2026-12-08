@@ -9,40 +9,6 @@ import { format } from "date-fns";
 
 const MERIDIANO_ZONE = "America/Sao_Paulo";
 
-const dayFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: MERIDIANO_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-/** The year, month and day `instant` falls on in Sao Paulo, each already zero padded. */
-function dayParts(instant: Date) {
-  const parts = dayFormat.formatToParts(instant);
-  const part = (type: "year" | "month" | "day") =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return { year: part("year"), month: part("month"), day: part("day") };
-}
-
-/**
- * The Meridiano Day `instant` falls on, as a local `Date` at noon. Callers do
- * their calendar arithmetic and their formatting on that day with the browser's
- * own getters, and noon keeps them clear of any local DST jump.
- */
-export function meridianoDay(instant: Date): Date {
-  const { year, month, day } = dayParts(instant);
-  return new Date(Number(year), Number(month) - 1, Number(day), 12);
-}
-
-/**
- * The Meridiano Day `instant` falls on, as the `yyyy-MM-dd` a date input and
- * the API both take.
- */
-export function meridianoDayString(instant: Date): string {
-  const { year, month, day } = dayParts(instant);
-  return `${year}-${month}-${day}`;
-}
-
 const wallClockFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: MERIDIANO_ZONE,
   year: "numeric",
@@ -54,33 +20,73 @@ const wallClockFormat = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
+type WallClockPart = "year" | "month" | "day" | "hour" | "minute" | "second";
+
+/** The Sao Paulo wall-clock fields `instant` falls on, each already zero padded. */
+function wallClockParts(instant: Date): Record<WallClockPart, string> {
+  const parts = wallClockFormat.formatToParts(instant);
+  const part = (type: WallClockPart) => parts.find((p) => p.type === type)?.value ?? "";
+  return {
+    year: part("year"),
+    month: part("month"),
+    day: part("day"),
+    hour: part("hour"),
+    minute: part("minute"),
+    second: part("second"),
+  };
+}
+
+/** Noon on the given calendar day as a local `Date`, clear of any local DST jump. */
+function localNoon(year: number, month: number, day: number): Date {
+  return new Date(year, month - 1, day, 12);
+}
+
+/**
+ * The Meridiano Day `instant` falls on, as a local `Date` at noon. Callers do
+ * their calendar arithmetic and their formatting on that day with the browser's
+ * own getters, and noon keeps them clear of any local DST jump.
+ */
+export function meridianoDay(instant: Date): Date {
+  const { year, month, day } = wallClockParts(instant);
+  return localNoon(Number(year), Number(month), Number(day));
+}
+
+/**
+ * The Meridiano Day `instant` falls on, as the `yyyy-MM-dd` a date input and
+ * the API both take.
+ */
+export function meridianoDayString(instant: Date): string {
+  const { year, month, day } = wallClockParts(instant);
+  return `${year}-${month}-${day}`;
+}
+
 /** The Sao Paulo wall-clock date and time `instant` falls on, as a local `Date`. */
 function meridianoWallClock(instant: Date): Date {
-  const parts = wallClockFormat.formatToParts(instant);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const { year, month, day, hour, minute, second } = wallClockParts(instant);
   return new Date(
-    part("year"),
-    part("month") - 1,
-    part("day"),
-    part("hour"),
-    part("minute"),
-    part("second"),
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour),
+    Number(minute),
+    Number(second),
   );
 }
 
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-// Postgres timestamp text, e.g. `2026-10-26 01:00:00` or `2026-10-26 01:00:00.5+00`.
-const POSTGRES_TIMESTAMP = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}(?::?\d{2})?)?$/;
+// Timestamp text with a space or `T` separator and an optional zone: Postgres
+// text such as `2026-10-26 01:00:00` or `2026-10-26 01:00:00.5+00`, and ISO
+// instants such as `2026-10-26T01:00:00Z`.
+const TIMESTAMP_TEXT = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}(?::?\d{2})?)?$/;
 
 /**
  * The instant an API date value names. Timestamp text that carries no zone is
  * UTC, the way Postgres writes it, never the browser's zone.
  */
 function parseInstant(value: string): Date {
-  const pg = POSTGRES_TIMESTAMP.exec(value);
-  if (pg) {
-    const [, day, time, zone] = pg;
+  const timestamp = TIMESTAMP_TEXT.exec(value);
+  if (timestamp) {
+    const [, day, time, zone] = timestamp;
     let offset = zone ?? "Z";
     if (/^[+-]\d{2}$/.test(offset)) offset += ":00";
     else if (/^[+-]\d{4}$/.test(offset)) offset = `${offset.slice(0, 3)}:${offset.slice(3)}`;
@@ -101,7 +107,7 @@ export function formatMeridiano(value: string | null | undefined, pattern: strin
   const bare = BARE_DAY.exec(value);
   if (bare) {
     const [, year, month, day] = bare;
-    const local = new Date(Number(year), Number(month) - 1, Number(day), 12);
+    const local = localNoon(Number(year), Number(month), Number(day));
     if (local.getMonth() !== Number(month) - 1) return "";
     return format(local, pattern);
   }
