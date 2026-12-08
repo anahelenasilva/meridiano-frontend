@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useBriefing, useUpdateBriefingTitle } from "@/hooks/useApi";
 import { getBriefingCustomTitle, getBriefingTitle, isCustomBriefing } from "@/utils/briefing-title";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { Calendar, Check, Loader2, Pencil, Tag, X } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -68,9 +68,7 @@ export default function BriefingDetailPage() {
     );
   }
 
-  const displayDate = briefing.generated_at
-    ? format(new Date(briefing.generated_at), "MMMM d, yyyy 'at' h:mm a")
-    : "";
+  const displayDate = formatMeridiano(briefing.generated_at, "MMMM d, yyyy 'at' h:mm a");
   const customTitle = getBriefingCustomTitle(briefing);
   const briefingTitle = getBriefingTitle(briefing);
 

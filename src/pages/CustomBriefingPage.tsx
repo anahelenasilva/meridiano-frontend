@@ -23,7 +23,7 @@ import {
 import { useArticleFilters } from "@/hooks/useArticleFilters";
 import { Article } from "@/types";
 import { toast } from "@/utils/toast";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { Check, FileText, Loader2, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -163,9 +163,7 @@ export default function CustomBriefingPage() {
                         <span>{article.feed_source}</span>
                         <span>·</span>
                         <span>
-                          {article.published_date
-                            ? format(new Date(article.published_date), "MMM d, yyyy")
-                            : ""}
+                          {formatMeridiano(article.published_date, "MMM d, yyyy")}
                         </span>
                         {article.categories?.[0] && (
                           <>

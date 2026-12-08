@@ -1,6 +1,6 @@
 import type { Briefing } from "@/types";
 import { getBriefingTitle } from "@/utils/briefing-title";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { Link } from "react-router";
 
 interface LatestBriefingsProps {
@@ -29,9 +29,7 @@ export default function LatestBriefings({ briefings }: LatestBriefingsProps) {
                   {getBriefingTitle(b)}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {b.generated_at
-                    ? format(new Date(b.generated_at), "MMM d, yyyy")
-                    : ""}
+                  {formatMeridiano(b.generated_at, "MMM d, yyyy")}
                 </p>
               </div>
             </Link>

@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import PageNav from "@/components/PageNav";
 import { useAudioLibrary } from "@/hooks/useApi";
 import type { AudioData, AudioLibraryItem } from "@/types";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { Headphones, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -66,7 +66,7 @@ export default function AudioLibraryPage() {
                 <span className="text-sm text-muted-foreground">{item.source_label}</span>
                 {item.published_at && (
                   <span className="text-sm text-muted-foreground">
-                    {format(new Date(item.published_at), "MMM d, yyyy")}
+                    {formatMeridiano(item.published_at, "MMM d, yyyy")}
                   </span>
                 )}
               </div>
