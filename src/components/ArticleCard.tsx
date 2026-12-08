@@ -4,7 +4,7 @@ import { AudioBadge } from "@/components/AudioBadge";
 import { CustomPromptBadge } from "@/components/CustomPromptBadge";
 import { NoteEditor } from "@/components/NoteEditor";
 import type { AudioBadgeState } from "@/utils/audio-badge";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { Link } from "react-router";
 
@@ -23,9 +23,7 @@ export default function ArticleCard({
   variant = "feed",
   audioState = "none",
 }: ArticleCardProps) {
-  const displayDate = article.published_date
-    ? format(new Date(article.published_date), "MMM d, yyyy")
-    : "";
+  const displayDate = formatMeridiano(article.published_date, "MMM d, yyyy");
   const displaySource = article.feed_source || "";
   const displayCategory = article.categories?.[0] || "";
 
