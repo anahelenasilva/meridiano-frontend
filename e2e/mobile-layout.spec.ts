@@ -1,22 +1,30 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import type { ApiMocks } from "./api-mocks";
+import { SIGNED_OUT } from "./e2e-target";
+import { expect, test } from "./fixtures";
+import { TRANSCRIPTION } from "./mock-data";
 
 // Each row is one page checked at a phone width. The viewport sizes and the
 // signed-in session come from the projects in playwright.config.ts, so a row
-// runs once per viewport project.
+// runs once per viewport project. Every page loads from the mocked /api
+// answers in e2e/mock-data.ts; a row that opens a page needing more adds them
+// with `answers`.
 interface PageRow {
   /** Page name, shown in the test title. */
   page: string;
   route: string;
-  /** Runs on the list page before `openFirst`, to bring the item link on screen. */
-  reveal?: (page: Page) => Promise<void>;
   /** Opens the first item in the route's list; the value is the item link selector. */
   openFirst?: string;
+  /** Runs before `openFirst`, to show a list item that starts hidden. */
+  reveal?: (page: Page) => Promise<void>;
   /** The level 1 heading that proves the page loaded. */
   heading: (page: Page) => Locator;
   /** Runs once the heading is visible, before the overflow check. */
   expand?: (page: Page) => Promise<void>;
   /** Content that must fill at least 80% of the viewport width. */
   fillsWidth?: (page: Page) => Locator;
+  /** Adds or overrides mocked /api answers for the pages this row opens. */
+  answers?: (api: ApiMocks) => void;
 }
 
 const titled = (name: string) => (page: Page) =>
@@ -48,15 +56,9 @@ const PAGES: PageRow[] = [
   {
     page: "YouTube Transcription detail",
     route: "/youtube-transcriptions",
-    // Transcriptions are grouped by channel, and every group starts closed.
-    reveal: async (page) => {
-      const channel = page.locator("main button[aria-expanded]", { has: page.locator("h2") }).first();
-      await expect(
-        channel,
-        "/youtube-transcriptions has no channel to open; add a transcription to the local database",
-      ).toBeVisible();
-      await channel.click();
-    },
+    // Channel groups start collapsed, so open the mocked channel first.
+    reveal: (page) =>
+      page.getByRole("button", { name: new RegExp(`^${TRANSCRIPTION.channelName}`) }).click(),
     openFirst: 'a[href^="/youtube-transcriptions/"]',
     heading: (page) => page.getByRole("heading", { level: 1 }),
   },
@@ -74,13 +76,13 @@ async function expectNoSidewaysScroll(page: Page) {
 
 async function expectFitsViewport(page: Page, row: PageRow) {
   await page.goto(row.route);
-  await row.reveal?.(page);
 
   if (row.openFirst) {
+    await row.reveal?.(page);
     const firstItem = page.locator(row.openFirst).first();
     await expect(
       firstItem,
-      `${row.route} has no item to open; add one to the local database`,
+      `${row.route} has no item to open; add one to its mock in e2e/mock-data.ts`,
     ).toBeVisible();
     const href = await firstItem.getAttribute("href");
     await firstItem.click();
@@ -105,13 +107,14 @@ async function expectFitsViewport(page: Page, row: PageRow) {
 }
 
 for (const row of PAGES) {
-  test(`${row.page} fits the viewport`, async ({ page }) => {
+  test(`${row.page} fits the viewport`, async ({ page, api }) => {
+    row.answers?.(api);
     await expectFitsViewport(page, row);
   });
 }
 
 test.describe("signed out", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: SIGNED_OUT });
 
   test("Login form fits the viewport", async ({ page }) => {
     await page.goto("/login");

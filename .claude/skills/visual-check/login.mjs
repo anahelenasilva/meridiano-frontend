@@ -4,8 +4,8 @@
 // Writes a Playwright storage-state file to ~/.cache/meridiano/agent-state.json (mode 600)
 // and prints its path, so `npx playwright cli state-load <path>` signs a browser session in.
 // A thin call to the shared sign-in module, e2e/sign-in.mjs, which owns the credentials,
-// the login, the cached session and the 429 message. Its session cache is shared with the
-// e2e setup; this state file is not. --fresh skips the cache.
+// the login, the cached session and the 429 message. --fresh skips the cache. The e2e
+// suite does not sign in: it mocks /api.
 // Prints the username, never the password or the token.
 /* global process, console -- Node globals; eslint.config.mjs assumes the browser */
 import { homedir } from "node:os";

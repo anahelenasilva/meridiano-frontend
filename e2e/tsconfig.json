@@ -1,8 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "include": ["**/*.ts", "**/*.mts", "../playwright.config.ts"],
-  "compilerOptions": {
-    "lib": ["ES2023", "DOM"],
-    "types": ["node"]
-  }
-}

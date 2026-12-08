@@ -59,7 +59,6 @@ _bmad-output/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
-e2e/.auth/
 /.playwright-mcp/
 /.playwright-cli/
 

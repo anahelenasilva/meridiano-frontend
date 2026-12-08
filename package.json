@@ -11,7 +11,7 @@
     "generate:api-types": "openapi-typescript ${OPENAPI_SPEC_URL:-https://raw.githubusercontent.com/anahelenasilva/meridiano-nestjs/main/openapi.json} -o src/types/api.ts",
     "lint": "eslint .",
     "lint:boundaries": "depcruise src --output-type err-long",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p .sandcastle/agent-workflows && tsc --noEmit -p e2e",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p .sandcastle/agent-workflows",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
