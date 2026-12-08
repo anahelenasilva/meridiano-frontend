@@ -54,7 +54,7 @@ const TRANSCRIPTION: YouTubeTranscriptionDetailResponse = {
 };
 
 function renderPage() {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/youtube-transcriptions/tr-1']}>
