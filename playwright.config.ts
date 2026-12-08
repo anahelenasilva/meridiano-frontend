@@ -16,14 +16,28 @@ export default defineConfig({
       name: "setup",
       testMatch: /auth\.setup\.ts/,
     },
+    // The mobile layout checks run once per phone width. These two projects
+    // are the only place the viewport sizes are set.
     {
-      name: "Mobile Chrome",
-      use: { ...devices["Pixel 5"], storageState: "e2e/.auth/user.json" },
+      name: "Mobile 375px",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+        storageState: "e2e/.auth/user.json",
+      },
       dependencies: ["setup"],
     },
     {
-      name: "Mobile Safari",
-      use: { ...devices["iPhone 12"], storageState: "e2e/.auth/user.json" },
+      name: "Mobile 390px",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        storageState: "e2e/.auth/user.json",
+      },
       dependencies: ["setup"],
     },
   ],
