@@ -93,6 +93,34 @@ function toParams(filters: ArticleFilterValues): URLSearchParams {
 }
 
 /**
+ * The detail URL key that says the list context is the Archive. The filters
+ * hook reads only the keys it knows, so this key never disturbs the list.
+ */
+export const ARCHIVE_SCOPE_PARAM = "scope";
+
+/**
+ * The query string an Article detail URL carries so its prev/next rail walks
+ * the list the reader opened it from: the list's filters, sort and page, plus
+ * the Archive scope. Page 1 is left out, like the list's own URL.
+ */
+export function articleListSearch(
+  filters: ArticleFilterValues,
+  page: number,
+  archived: boolean,
+): URLSearchParams {
+  const params = toParams(filters);
+  if (page > 1) params.set("page", String(page));
+  if (archived) params.set(ARCHIVE_SCOPE_PARAM, "archived");
+  return params;
+}
+
+/** `/articles/:id`, with the list context when there is one. */
+export function articleHref(id: string, context: URLSearchParams): string {
+  const search = context.toString();
+  return search ? `/articles/${id}?${search}` : `/articles/${id}`;
+}
+
+/**
  * Article list filters and page, stored in the URL so Back, reload and shared
  * links keep them. Every caller on the same route reads the same values.
  * Changing a filter resets the page.

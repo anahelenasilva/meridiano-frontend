@@ -13,7 +13,7 @@ import {
   useBriefings,
   useToggleBookmark,
 } from "@/hooks/useApi";
-import { useArticleFilters } from "@/hooks/useArticleFilters";
+import { articleListSearch, useArticleFilters } from "@/hooks/useArticleFilters";
 import type { ArchiveScope, Article } from "@/types";
 import { audioJobKey, buildAudioJobMap, getAudioBadgeState } from "@/utils/audio-badge";
 import { Archive, FileText, Loader2, Plus } from "lucide-react";
@@ -28,7 +28,9 @@ interface ArticlesPageProps {
 
 export default function ArticlesPage({ archiveScope = "active" }: ArticlesPageProps) {
   const isArchiveView = archiveScope === "archived";
-  const { query, page, setPage } = useArticleFilters();
+  const { filters, query, page, setPage } = useArticleFilters();
+  // Each card's detail URL carries this list, so the detail page's rail walks it.
+  const listContext = articleListSearch(filters, page, isArchiveView);
   const [showAddModal, setShowAddModal] = useState(false);
 
   const { data, isLoading, error } = useArticles({
@@ -130,6 +132,7 @@ export default function ArticlesPage({ archiveScope = "active" }: ArticlesPagePr
               <ArticleCard
                 key={article.id}
                 article={article}
+                listContext={listContext}
                 onToggleBookmark={() => handleToggleBookmark(article)}
                 isBookmarked={article.is_bookmarked}
                 audioState={getAudioBadgeState(

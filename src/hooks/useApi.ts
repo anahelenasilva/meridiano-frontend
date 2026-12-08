@@ -67,11 +67,26 @@ type UseQueryResult<T> = ReturnType<typeof useQuery<T, Error>>;
 
 // ===== Articles =====
 
-export function useArticles(params: ArticlesQueryParams = {}): UseQueryResult<ArticlesResponse> {
+export function useArticles(
+  params: ArticlesQueryParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+): UseQueryResult<ArticlesResponse> {
   return useQuery<ArticlesResponse, Error>({
     queryKey: ["articles", params],
     queryFn: () => fetchArticles(params),
+    enabled,
   });
+}
+
+/**
+ * "More in <category>": up to 3 other Articles of the open Article's primary
+ * category, read from the list filtered by that category. It asks for 4 so
+ * that dropping the open Article still leaves 3. No category, no request.
+ */
+export function useRelatedArticles(id: string | undefined, category: string | undefined): Article[] {
+  const { data } = useArticles({ category, perPage: 4 }, { enabled: Boolean(category) });
+  if (!category) return [];
+  return (data?.articles ?? []).filter((a) => a.id !== id).slice(0, 3);
 }
 
 export function useArticle(id: string | undefined, includeAudio = true): UseQueryResult<ArticleDetailResponse> {

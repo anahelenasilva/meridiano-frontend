@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
@@ -8,18 +8,31 @@ import ArticleDetailPage from './ArticleDetailPage';
 const mockGenerateAudio = vi.fn();
 let mockArticleData: ArticleDetailResponse;
 let mockBookmarked = false;
-// The window the prev/next rail reads, i.e. the `useArticles({ perPage: 50 })` page.
-let mockWindow: Article[] = [];
 
-vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router')>();
+// The list endpoint, which the prev/next rail and "More in <category>" read,
+// runs for real against this stubbed fetch. Every other hook is mocked.
+const fetchMock = vi.fn();
+vi.stubGlobal('fetch', fetchMock);
+
+function jsonResponse(body: unknown) {
   return {
-    ...actual,
-    useParams: () => ({ id: 'art-1' }),
-  };
-});
+    ok: true,
+    status: 200,
+    statusText: 'OK',
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  } as Response;
+}
 
-vi.mock('@/hooks/useApi', () => ({
+function emptyList() {
+  return { articles: [], pagination: { page: 1, per_page: 20, total_pages: 0, total_articles: 0 } };
+}
+
+vi.mock('@/hooks/useApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useApi')>();
+  return {
+  useArticles: actual.useArticles,
+  useRelatedArticles: actual.useRelatedArticles,
   useArticle: () => ({
     data: mockArticleData,
     isLoading: false,
@@ -29,13 +42,13 @@ vi.mock('@/hooks/useApi', () => ({
     add: { mutate: vi.fn() },
     remove: { mutate: vi.fn() },
   }),
-  useArticles: () => ({ data: { articles: mockWindow } }),
   useSaveNote: () => ({ mutate: vi.fn(), isPending: false }),
   useAsk: () => ({ mutate: vi.fn(), isPending: false }),
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: vi.fn() }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
-}));
+  };
+});
 
 vi.mock('@/hooks/useAudioGeneration', () => ({
   useAudioGeneration: () => ({
@@ -44,16 +57,23 @@ vi.mock('@/hooks/useAudioGeneration', () => ({
   }),
 }));
 
-function renderWithProviders() {
-  const queryClient = new QueryClient();
+function renderWithProviders(url = '/articles/art-1') {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/articles/art-1']}>
-        <ArticleDetailPage />
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="/articles/:id" element={<ArticleDetailPage />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>
   );
 }
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async () => jsonResponse(emptyList()));
+});
 
 function articleFixture(id: string): Article {
   return {
@@ -79,7 +99,6 @@ function articleFixture(id: string): Article {
 describe('ArticleDetailPage audio section (AC3, AC5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockWindow = [];
     mockArticleData = {
       article: {
         id: 'art-1',
@@ -145,7 +164,6 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
 describe('ArticleDetailPage cover and bookmark icon', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockWindow = [];
     mockBookmarked = false;
     mockArticleData = {
       article: {
@@ -197,47 +215,144 @@ describe('ArticleDetailPage cover and bookmark icon', () => {
   });
 });
 
+// A list endpoint over 45 active Articles art-1..art-45, newest first, where
+// the odd ones are Tech; and archived Articles arc-1..arc-3. It pages, sorts
+// and filters like the backend, so the page's own requests pick the rail.
+const ACTIVE = Array.from({ length: 45 }, (_, i) => `art-${i + 1}`);
+const ARCHIVED = ['arc-1', 'arc-2', 'arc-3'];
+
+function listResponse(url: string) {
+  const params = new URL(url, 'http://localhost').searchParams;
+  let ids = params.get('archive_scope') === 'archived' ? ARCHIVED : ACTIVE;
+  const category = params.get('category');
+  if (category === 'Tech') ids = ids.filter((id) => Number(id.split('-')[1]) % 2 === 1);
+  if (category === 'Rare') ids = ['art-1', 'art-120'];
+  if (params.get('direction') === 'asc') ids = [...ids].reverse();
+  const perPage = Number(params.get('perPage') ?? 20);
+  const page = Number(params.get('page') ?? 1);
+  return {
+    articles: ids.slice((page - 1) * perPage, page * perPage).map((id) => articleFixture(id)),
+    pagination: {
+      page,
+      per_page: perPage,
+      total_pages: Math.ceil(ids.length / perPage),
+      total_articles: ids.length,
+    },
+  };
+}
+
 describe('ArticleDetailPage prev/next rail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockBookmarked = false;
-    mockWindow = [];
-    mockArticleData = { article: articleFixture('art-1') };
+    fetchMock.mockImplementation(async (url: string) => jsonResponse(listResponse(url)));
   });
 
-  // The rail's `to` targets, as hrefs; null when the chevron is the disabled div.
-  function railHrefs(container: HTMLElement) {
-    const href = (iconClass: string) =>
-      container.querySelector(iconClass)?.closest('a')?.getAttribute('href') ?? null;
-    return { prev: href('.lucide-chevron-up'), next: href('.lucide-chevron-down') };
+  function openAt(url: string) {
+    const id = new URL(url, 'http://localhost').pathname.split('/').pop() as string;
+    mockArticleData = { article: articleFixture(id) };
+    return renderWithProviders(url);
   }
 
-  it('offers no neighbour when the open article is outside the window', () => {
-    mockWindow = [articleFixture('art-newest'), articleFixture('art-older')];
-    const { container } = renderWithProviders();
-    expect(railHrefs(container)).toEqual({ prev: null, next: null });
+  async function railLinks() {
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    return {
+      prev: await screen.findByRole('link', { name: 'Previous article' }).catch(() => null),
+      next: await screen.findByRole('link', { name: 'Next article' }).catch(() => null),
+    };
+  }
+
+  it('steps down to the next Article of the filtered category', async () => {
+    openAt('/articles/art-5?category=Tech');
+    const { next } = await railLinks();
+    expect(next).toHaveAttribute('href', '/articles/art-7?category=Tech');
   });
 
-  it('offers no neighbour when the window is empty', () => {
-    const { container } = renderWithProviders();
-    expect(railHrefs(container)).toEqual({ prev: null, next: null });
+  it('steps down in oldest-first order when the list sorted ascending', async () => {
+    openAt('/articles/art-30?direction=asc');
+    const { next } = await railLinks();
+    expect(next).toHaveAttribute('href', '/articles/art-29?direction=asc');
   });
 
-  it('offers only next for the first article in the window', () => {
-    mockWindow = [articleFixture('art-1'), articleFixture('art-2')];
-    const { container } = renderWithProviders();
-    expect(railHrefs(container)).toEqual({ prev: null, next: '/articles/art-2' });
+  it('opens the first Article of page 3 from the last Article of page 2', async () => {
+    openAt('/articles/art-40?page=2');
+    expect(await screen.findByRole('link', { name: 'Next article' })).toHaveAttribute(
+      'href',
+      '/articles/art-41?page=3',
+    );
   });
 
-  it('offers only prev for the last article in the window', () => {
-    mockWindow = [articleFixture('art-0'), articleFixture('art-1')];
-    const { container } = renderWithProviders();
-    expect(railHrefs(container)).toEqual({ prev: '/articles/art-0', next: null });
+  it('opens the last Article of page 1 from the first Article of page 2', async () => {
+    openAt('/articles/art-21?page=2');
+    expect(await screen.findByRole('link', { name: 'Previous article' })).toHaveAttribute(
+      'href',
+      '/articles/art-20',
+    );
   });
 
-  it('offers both immediate neighbours for an article in the middle', () => {
-    mockWindow = [articleFixture('art-0'), articleFixture('art-1'), articleFixture('art-2')];
-    const { container } = renderWithProviders();
-    expect(railHrefs(container)).toEqual({ prev: '/articles/art-0', next: '/articles/art-2' });
+  it('walks archived Articles when opened from the Archive', async () => {
+    openAt('/articles/arc-2?scope=archived');
+    const { prev, next } = await railLinks();
+    expect(prev).toHaveAttribute('href', '/articles/arc-1?scope=archived');
+    expect(next).toHaveAttribute('href', '/articles/arc-3?scope=archived');
+  });
+
+  it('walks the default list for a bare URL of one of the newest Articles', async () => {
+    openAt('/articles/art-2');
+    const { prev, next } = await railLinks();
+    expect(prev).toHaveAttribute('href', '/articles/art-1');
+    expect(next).toHaveAttribute('href', '/articles/art-3');
+  });
+
+  it('keeps the same chevron targets after a reload', async () => {
+    const url = '/articles/art-9?category=Tech&page=1';
+    const first = openAt(url);
+    const before = await railLinks();
+    const targets = [before.prev?.getAttribute('href'), before.next?.getAttribute('href')];
+    first.unmount();
+
+    openAt(url);
+    const after = await railLinks();
+    expect([after.prev?.getAttribute('href'), after.next?.getAttribute('href')]).toEqual(targets);
+    expect(targets).toEqual(['/articles/art-7?category=Tech', '/articles/art-11?category=Tech']);
+  });
+
+  it('disables both chevrons when the Article is not on the page its context names', async () => {
+    openAt('/articles/art-5?page=2');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await screen.findByRole('heading', { name: 'Article art-5' });
+    expect(screen.queryByRole('link', { name: 'Previous article' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Next article' })).toBeNull();
+  });
+});
+
+describe('ArticleDetailPage "More in <category>"', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchMock.mockImplementation(async (url: string) => jsonResponse(listResponse(url)));
+  });
+
+  it("lists other Articles of the primary category, even when none is in the newest 50, and never the open one", async () => {
+    mockArticleData = { article: { ...articleFixture('art-1'), categories: ['Rare', 'Tech'] } };
+    renderWithProviders('/articles/art-1');
+
+    expect(await screen.findByRole('heading', { name: 'More in Rare' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Article art-120' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Article art-1' })).toBeNull();
+
+    const requests = fetchMock.mock.calls.map(([url]) => new URL(String(url), 'http://localhost'));
+    expect(
+      requests.some((u) => u.searchParams.get('category') === 'Rare' && u.searchParams.get('perPage') === '4'),
+    ).toBe(true);
+  });
+
+  it('is hidden for an Article with no category', async () => {
+    mockArticleData = { article: articleFixture('art-1') };
+    renderWithProviders('/articles/art-1');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: /more in/i })).toBeNull();
+    const requests = fetchMock.mock.calls.map(([url]) => new URL(String(url), 'http://localhost'));
+    expect(requests.some((u) => u.searchParams.has('category'))).toBe(false);
   });
 });
