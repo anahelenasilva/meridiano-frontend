@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import EditArticleModal from "@/components/EditArticleModal";
 import { useArticle, useBookmarks } from "@/hooks/useApi";
 import type { Article } from "@/types";
-import { jsonResponse } from "@/test/fetch-stub";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 
 vi.mock("@/utils/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -38,47 +38,32 @@ const baseArticle: Article = {
  * refetch: what they observe is the cache write itself, which is the whole
  * point of the fix.
  */
-function installFetchRoutes() {
+function stubServerFrozenAfterSave() {
   let saved = false;
+  // Once saved, a read never settles: no refetch can repaint the views.
+  const read = (body: () => unknown) => () =>
+    saved ? new Promise<Response>(() => {}) : jsonResponse(body());
 
-  fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-    const method = (options.method || "GET").toUpperCase();
-
-    if (method === "PATCH" && url.includes("/api/articles/art-1")) {
+  installFetchRoutes(fetchMock, {
+    "PATCH /api/articles/art-1": () => {
       saved = true;
-      return Promise.resolve(jsonResponse({}));
-    }
-
-    if (saved) {
-      // Never settles: no read can repaint the views after the save.
-      return new Promise<Response>(() => {});
-    }
-
-    if (url.includes("/api/profiles")) {
-      return Promise.resolve(jsonResponse(["Tech", "World"]));
-    }
-    if (url.includes("/api/bookmarks")) {
-      return Promise.resolve(
-        jsonResponse({
-          bookmarks: [
-            {
-              id: "bm-1",
-              article_id: "art-1",
-              created_at: "2024-01-02",
-              article: { ...baseArticle },
-            },
-          ],
-          total: 1,
-        }),
-      );
-    }
-    if (url.includes("/api/articles/art-1")) {
-      return Promise.resolve(jsonResponse({ article: { ...baseArticle } }));
-    }
-    if (url.includes("/api/articles")) {
-      return Promise.resolve(jsonResponse({ articles: [{ ...baseArticle }] }));
-    }
-    return Promise.resolve(jsonResponse({}));
+      return jsonResponse({});
+    },
+    "/api/profiles": read(() => ["Tech", "World"]),
+    "/api/bookmarks": read(() => ({
+      bookmarks: [
+        {
+          id: "bm-1",
+          article_id: "art-1",
+          created_at: "2024-01-02",
+          article: { ...baseArticle },
+        },
+      ],
+      total: 1,
+    })),
+    "/api/articles/art-1": read(() => ({ article: { ...baseArticle } })),
+    "/api/articles": read(() => ({ articles: [{ ...baseArticle }] })),
+    "/": read(() => ({})),
   });
 
   return {
@@ -136,7 +121,7 @@ describe("useUpdateArticle cache propagation", () => {
   });
 
   it("shows the edited title on the bookmarks list and the detail view without a refetch", async () => {
-    const routes = installFetchRoutes();
+    const routes = stubServerFrozenAfterSave();
     renderHarness();
 
     // Both views start on the server's copy.
