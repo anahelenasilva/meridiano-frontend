@@ -20,15 +20,15 @@ import { dirname, join } from "node:path";
 
 const MIN_TOKEN_LIFE_MS = 60 * 60 * 1000;
 
-export const RATE_LIMIT_MESSAGE =
+const RATE_LIMIT_MESSAGE =
   "429: login limit hit (5 per 15 min per IP). Reset: redis-cli -h 127.0.0.1 DEL rate_limit:127.0.0.1";
 
 function apiUrl() {
   return process.env.API_URL ?? "http://127.0.0.1:3001";
 }
 
-// Read at call time, so HOME set by a caller (or a test) is honoured.
-export function sessionCachePath() {
+// Read at call time, so HOME set by a caller is honoured.
+function sessionCachePath() {
   return join(homedir(), ".cache", "meridiano", "session.json");
 }
 
