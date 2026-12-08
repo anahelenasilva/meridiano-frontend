@@ -38,7 +38,7 @@
 Server data moves through three layers:
 
 1. **Pages** (`src/pages/`) render a route. They read and change server data through query hooks, and keep UI state in `useState` or the URL.
-2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation; for Article data both come from the Article cache module, `src/hooks/articleCache.ts`.
+2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They build query keys through the query key module, `src/hooks/queryKeys.ts`, and own the cache updates after a mutation; for Article data those come from the Article cache module, `src/hooks/articleCache.ts`.
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGenerationJobs` (Audio Generation Job tracking: the jobs query, its polling rule and what refreshes when a job finishes) are the two other callers of the wrapper.
@@ -85,14 +85,15 @@ Page or component
 
 ### Query hooks (`src/hooks/useApi.ts`)
 
-- Query keys name the resource and its params, e.g. `["articles", params]` or `["article", id, includeAudio]`.
+- The query key module, `src/hooks/queryKeys.ts`, builds every query key: `articleKeys`, `briefingKeys`, `youtubeKeys`, `audioKeys`, `feedProfileKeys` and `askKeys`. A key names the resource and its params, e.g. `articleKeys.lists(params)` is `["articles", params]`; a builder whose params are optional returns, called without them, the partial key that invalidates every entry of that resource (`briefingKeys.lists()` does that job for Briefing lists).
+- `pnpm lint` fails on a literal key array, one whose first element is a string, anywhere in `src/` but the key module and tests: as a `queryKey`, as the positional key of a `QueryClient` method such as `setQueryData` or `getQueryData`, or in a constant whose name ends in `key` (`AUDIO_JOBS_KEY`). Add a builder to the key module instead. A key array built some other way, such as passed through a helper, gets past the rule.
 - Mutations update or invalidate the affected queries once they succeed.
-- The Article cache module (`src/hooks/articleCache.ts`) builds every Article, Article list, Bookmarks and bookmark check key, and holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
+- The Article cache module (`src/hooks/articleCache.ts`) holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
 
 ### Audio Generation Job tracking (`src/hooks/useAudioGenerationJobs.ts`)
 
-- It owns the jobs query (`["audio-jobs"]`) and every request that queues audio from a detail page. Callers use `useAudioGenerationJob` on a detail page, `useAudioJobLookup` on a list page, `useFollowAudioJobs` on a page that only shows Audio Summaries, and `notifyAudioQueued` in a mutation that queues audio at ingestion.
+- It owns the jobs query (`audioKeys.jobs()`) and every request that queues audio from a detail page. Callers use `useAudioGenerationJob` on a detail page, `useAudioJobLookup` on a list page, `useFollowAudioJobs` on a page that only shows Audio Summaries, and `notifyAudioQueued` in a mutation that queues audio at ingestion.
 - It polls every 2 seconds while a job is `queued` or `generating`, and stops when the list is empty or holds only `failed` jobs.
 - The backend never reports `completed`. The module watches a source from when it queues audio for it or sees it in flight, and treats the source as finished when a later jobs fetch has no in-flight job for it. It then invalidates that source's detail query, its list and the Audio Library.
 - The watch list sits in a module-level `WeakMap` keyed by `QueryClient`. It is bookkeeping for the jobs query, not app state, so the app has one per query client and each test gets a fresh one.
@@ -169,6 +170,8 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Tests of repo-root config, which sits outside Vitest's `src/**` include, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs` and `src/test/eslint-guardrails.test.ts` for `eslint.config.mjs`. Tests of `e2e/` helpers sit next to them as `e2e/*.test.ts` and run in Vitest. Each Playwright project sets `testMatch`, so Playwright skips them.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
+- A test that stubs `fetch` imports `jsonResponse`, `emptyResponse` and `installFetchRoutes` from `src/test/fetch-stub.ts` instead of building its own response objects. `jsonResponse(body, status)` builds a JSON response; `emptyResponse(status)` builds one with no body, such as a 204; `installFetchRoutes(fetchMock, routes)` answers each request from a table keyed `"<METHOD> <url fragment>"`, first match wins, and answers anything unrouted with `{}`. A page test renders through `renderWithProviders(ui, url)` from `src/test/render-with-providers.tsx`, which supplies a fresh `QueryClientProvider` with retries off and a `MemoryRouter`; wrap the page in `<Routes>` when it reads route params. Keep a local `renderPage` only as a one-line call to it, or when the page needs other providers.
+- A page test that needs the real hooks gets its own file. Vitest applies `vi.mock` per file, so `ArticleDetailPage.audio-flow.test.tsx` runs the real hooks against a stubbed `fetch` while `ArticleDetailPage.test.tsx` keeps its mocked hooks. Do not switch one file between mocked and real hooks with a flag that the mock factories read.
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - The e2e suite needs no backend. `playwright.config.ts` starts only Vite, on its own port with `VITE_API_BASE_URL` set to that origin, so every API call is a same-origin `/api` request. The fixture in `e2e/fixtures.ts` answers each one from `e2e/mock-data.ts`, whose bodies are typed against the generated `src/types/api.ts` (or the app's own types in `src/types/` where the spec declares no body), and fails the test naming any `/api` request with no answer. A test adds or overrides answers with `api.answer(...)`. Signed-in projects load a fake session from `e2e/e2e-target.ts`; nothing logs in. `e2e/login.spec.ts` is the one test of the login form, with the login request mocked.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes the caller's storage-state file.
@@ -203,6 +206,10 @@ pnpm test:e2e    # Playwright, starts the frontend only and mocks /api
 | **Types generated from OpenAPI**        | `src/types/api.ts` comes from the backend spec, and CI catches drift.                                     |
 | **No client state library**             | Query cache, two contexts and the URL cover the state the app has.                                        |
 | **Dark theme via CSS class strategy**   | Tailwind's `dark:` variant on a `<html>` class, with `localStorage` and system preference for the choice. |
+
+### Runtime packages
+
+A PR may add a runtime package when the issue or spec asks for one, or when the package replaces code we wrote by hand and the PR body names what it replaces. If the issue or spec says not to add one, the PR adds none. If a package is then the only way to meet the issue, the PR says so in its body or in a PR comment, and Ana decides.
 
 ---
 

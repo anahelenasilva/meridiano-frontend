@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@/test/fetch-stub";
 import EditChannelCategoriesModal from "./EditChannelCategoriesModal";
 
 vi.stubGlobal(
   "fetch",
-  vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as unknown as Response),
+  vi.fn(async () => jsonResponse([])),
 );
 
 const tech = { id: "cat-1", name: "tech", color: "#3b82f6" };

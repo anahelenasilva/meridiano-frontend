@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MESSAGES } from "@/constants/messages";
+import { emptyResponse, jsonResponse } from "@/test/fetch-stub";
 import { FEEDBACK_MESSAGE_MAX_LENGTH } from "@/utils/feedback";
 import { toast } from "@/utils/toast";
 import FeedbackButton from "./FeedbackButton";
@@ -15,17 +16,6 @@ const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
 const issueUrl = "https://github.com/owner/repo/issues/412";
-
-function respond(status: number, body?: unknown) {
-  const text = body === undefined ? "" : JSON.stringify(body);
-  return Promise.resolve({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: String(status),
-    json: async () => body,
-    text: async () => text,
-  } as Response);
-}
 
 function renderAt(path: string) {
   const queryClient = new QueryClient({
@@ -72,7 +62,7 @@ describe("FeedbackModal", () => {
   });
 
   it("sends the message with the current route, toasts the issue link and closes", async () => {
-    fetchMock.mockImplementation(() => respond(201, { issueNumber: 412, issueUrl }));
+    fetchMock.mockImplementation(async () => jsonResponse({ issueNumber: 412, issueUrl }, 201));
     renderAt("/articles?page=2");
 
     fireEvent.change(field(), { target: { value: "  The filters reset  " } });
@@ -98,12 +88,12 @@ describe("FeedbackModal", () => {
     fireEvent.click(submitButton());
 
     await waitFor(() => expect(submitButton()).toBeDisabled());
-    resolve(await respond(201, { issueNumber: 1, issueUrl }));
+    resolve(jsonResponse({ issueNumber: 1, issueUrl }, 201));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
 
   it("shows the rate-limit message on a 429 and keeps the text", async () => {
-    fetchMock.mockImplementation(() => respond(429));
+    fetchMock.mockImplementation(async () => emptyResponse(429));
     renderAt("/articles");
 
     fireEvent.change(field(), { target: { value: "Too much" } });
@@ -117,8 +107,10 @@ describe("FeedbackModal", () => {
   });
 
   it.each([400, 502, 503])("shows the generic failure on a %i and keeps the text", async (status) => {
-    fetchMock.mockImplementation(() =>
-      respond(status, status === 400 ? { message: ["message should not be empty"] } : undefined),
+    fetchMock.mockImplementation(async () =>
+      status === 400
+        ? jsonResponse({ message: ["message should not be empty"] }, status)
+        : emptyResponse(status),
     );
     renderAt("/articles");
 
@@ -131,7 +123,7 @@ describe("FeedbackModal", () => {
   });
 
   it("drops a failed send's error when the dialog closes, and keeps the text", async () => {
-    fetchMock.mockImplementation(() => respond(429));
+    fetchMock.mockImplementation(async () => emptyResponse(429));
     renderAt("/articles");
 
     fireEvent.change(field(), { target: { value: "Too much" } });

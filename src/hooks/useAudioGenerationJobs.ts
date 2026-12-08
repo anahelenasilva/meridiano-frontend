@@ -1,5 +1,5 @@
 import { MESSAGES } from "@/constants/messages";
-import { articleKeys } from "@/hooks/articleCache";
+import { articleKeys, audioKeys, youtubeKeys } from "@/hooks/queryKeys";
 import {
   fetchAudioJobs,
   generateArticleAudio,
@@ -32,7 +32,6 @@ import { useCallback, useMemo } from "react";
 
 type SourceType = AudioJob["source_type"];
 
-const AUDIO_JOBS_KEY = ["audio-jobs"] as const;
 const POLL_INTERVAL_MS = 2000;
 
 interface WatchedSource {
@@ -73,10 +72,10 @@ function refreshFinishedSource(queryClient: QueryClient, { sourceType, sourceId 
     queryClient.invalidateQueries({ queryKey: articleKeys.detail(sourceId) });
     queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
   } else {
-    queryClient.invalidateQueries({ queryKey: ["youtube-transcription", sourceId] });
-    queryClient.invalidateQueries({ queryKey: ["youtube-transcriptions"] });
+    queryClient.invalidateQueries({ queryKey: youtubeKeys.transcription(sourceId) });
+    queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
   }
-  queryClient.invalidateQueries({ queryKey: ["audio-library"] });
+  queryClient.invalidateQueries({ queryKey: audioKeys.library() });
 }
 
 async function fetchJobsAndSettleWatches(queryClient: QueryClient): Promise<AudioJobsResponse> {
@@ -111,7 +110,7 @@ async function fetchJobsAndSettleWatches(queryClient: QueryClient): Promise<Audi
 function useAudioJobsQuery() {
   const queryClient = useQueryClient();
   return useQuery<AudioJobsResponse, Error>({
-    queryKey: AUDIO_JOBS_KEY,
+    queryKey: audioKeys.jobs(),
     queryFn: () => fetchJobsAndSettleWatches(queryClient),
     // A page that opens should see jobs queued elsewhere (at ingestion, from a
     // list) since the last fetch, not a list cached minutes ago.
@@ -128,7 +127,7 @@ function useAudioJobsQuery() {
  * the jobs list now and the new rows show "Queued".
  */
 export function notifyAudioQueued(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: AUDIO_JOBS_KEY });
+  void queryClient.invalidateQueries({ queryKey: audioKeys.jobs() });
 }
 
 /**
@@ -184,14 +183,14 @@ export function useAudioGenerationJob({
       watchSource(queryClient, sourceType, id);
       // Show "Queued" straight away rather than the Generate button again
       // while the refetch is in flight. The refetch then has the last word.
-      await queryClient.cancelQueries({ queryKey: AUDIO_JOBS_KEY });
-      queryClient.setQueryData<AudioJobsResponse>(AUDIO_JOBS_KEY, (old) => ({
+      await queryClient.cancelQueries({ queryKey: audioKeys.jobs() });
+      queryClient.setQueryData<AudioJobsResponse>(audioKeys.jobs(), (old) => ({
         jobs: [
           ...(old?.jobs ?? []),
           { source_type: sourceType, source_id: id, state: "queued", error: null },
         ],
       }));
-      void queryClient.invalidateQueries({ queryKey: AUDIO_JOBS_KEY });
+      void queryClient.invalidateQueries({ queryKey: audioKeys.jobs() });
     },
     onError: (err) => {
       toast.error(`${MESSAGES.ERROR.AUDIO_GENERATION} ${getErrorMessage(err)}`);

@@ -72,6 +72,40 @@ const CONFUSING_BROWSER_GLOBALS = [
   "top",
 ];
 
+// A query key array whose first element is a string or a template literal:
+// `["articles", params]`.
+const LITERAL_KEY =
+  "ArrayExpression:matches([elements.0.type='TemplateLiteral'], [elements.0.type='Literal'][elements.0.value=/.*/])";
+// Where a query key goes: a `queryKey` property, the positional key of a
+// QueryClient method, or a constant named like a key (`AUDIO_JOBS_KEY`).
+const KEY_SITES = [
+  "Property[key.name='queryKey']",
+  "CallExpression[callee.property.name=/^(invalidateQueries|setQueryData|getQueryData|getQueryState|setQueryDefaults|getQueryDefaults)$/]",
+  "VariableDeclarator[id.name=/key$/i]",
+];
+// The key may sit bare, or behind `as const` or `satisfies`.
+const KEY_WRAPPERS = ["", "TSAsExpression > ", "TSSatisfiesExpression > "];
+const LITERAL_KEY_MESSAGE =
+  "Build query keys in the query key module, src/hooks/queryKeys.ts, so a renamed key is renamed everywhere.";
+// ESLint keeps one `no-restricted-syntax` setting per file, a later block
+// replaces an earlier one. Each block below lists every selector its files get.
+const DATE_SYNTAX = [
+  ...["toLocaleDateString", "toLocaleString", "toLocaleTimeString"].map((method) => ({
+    selector: `CallExpression[callee.property.name='${method}']`,
+    message: `${method}() on a Date reads the browser's zone. ${DATE_FORMAT_MESSAGE} To format a number, use Intl.NumberFormat.`,
+  })),
+  {
+    selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+    message: `Intl.DateTimeFormat defaults to the browser's zone. ${DATE_FORMAT_MESSAGE}`,
+  },
+];
+const KEY_SYNTAX = KEY_SITES.flatMap((site) =>
+  KEY_WRAPPERS.map((wrapper) => ({
+    selector: `${site} > ${wrapper}${LITERAL_KEY}`,
+    message: LITERAL_KEY_MESSAGE,
+  })),
+);
+
 export default defineConfig([
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -103,23 +137,23 @@ export default defineConfig([
           ],
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        ...["toLocaleDateString", "toLocaleString", "toLocaleTimeString"].map((method) => ({
-          selector: `CallExpression[callee.property.name='${method}']`,
-          message: `${method}() on a Date reads the browser's zone. ${DATE_FORMAT_MESSAGE} To format a number, use Intl.NumberFormat.`,
-        })),
-        {
-          selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
-          message: `Intl.DateTimeFormat defaults to the browser's zone. ${DATE_FORMAT_MESSAGE}`,
-        },
-      ],
+      // Every query key comes from src/hooks/queryKeys.ts.
+      "no-restricted-syntax": ["error", ...DATE_SYNTAX, ...KEY_SYNTAX],
     },
+  },
+  {
+    // Tests may spell keys out, since pinning a key's shape is what some of
+    // them check. The key module is where the arrays are written.
+    files: ["src/**/*.test.{ts,tsx}", "src/hooks/queryKeys.ts"],
+    rules: { "no-restricted-syntax": ["error", ...DATE_SYNTAX] },
   },
   {
     // The Meridiano Day module is the one place that formats dates.
     files: ["src/utils/meridiano-day.ts"],
-    rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
+    rules: {
+      "no-restricted-imports": "off",
+      "no-restricted-syntax": ["error", ...KEY_SYNTAX],
+    },
   },
   {
     // .dependency-cruiser.cjs is CommonJS: `module` and `require` are globals.

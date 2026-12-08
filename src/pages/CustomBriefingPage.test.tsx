@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@/test/fetch-stub";
 import CustomBriefingPage from "./CustomBriefingPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 const article = {
   id: "a1",
@@ -24,27 +24,11 @@ function bodyFor(url: string) {
 
 vi.stubGlobal(
   "fetch",
-  vi.fn((url: string) => {
-    const body = bodyFor(url);
-    return Promise.resolve({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: async () => body,
-      text: async () => JSON.stringify(body),
-    } as Response);
-  }),
+  vi.fn(async (url: string) => jsonResponse(bodyFor(url))),
 );
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/briefings/custom"]}>
-        <CustomBriefingPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<CustomBriefingPage />, "/briefings/custom");
 }
 
 describe("CustomBriefingPage", () => {

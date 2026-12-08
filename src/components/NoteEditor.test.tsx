@@ -3,20 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import type { Note } from "@/types";
+import { jsonResponse } from "@/test/fetch-stub";
 import { NoteEditor } from "./NoteEditor";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Server Error",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const note = (content: string): Note => ({
   id: "n1",
@@ -87,7 +78,7 @@ describe("NoteEditor", () => {
   });
 
   it("keeps typed text and shows the error when Save fails", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, false, 500));
+    fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, 500));
     renderEditor(null);
 
     const textarea = screen.getByPlaceholderText(/add a private note/i);

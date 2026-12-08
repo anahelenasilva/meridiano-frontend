@@ -1,37 +1,17 @@
 import type {
   Article,
   ArticleDetailResponse,
-  ArticlesQueryParams,
   ArticlesResponse,
   BookmarksResponse,
 } from "@/types";
 import type { QueryClient } from "@tanstack/react-query";
+import { articleKeys } from "@/hooks/queryKeys";
 
 /**
- * The Article cache module: the query keys for Article data, and the one step
- * that writes an Article change into every cached view of that Article.
- *
- * Every Article query, mutation and invalidation builds its key here, so a
- * new cached view of an Article is one edit in this file.
+ * The Article cache module: the one step that writes an Article change into
+ * every cached view of that Article. Its keys come from `articleKeys` in the
+ * query key module, `src/hooks/queryKeys.ts`.
  */
-export const articleKeys = {
-  /**
-   * The Article detail key. Without `includeAudio` it is a partial key that
-   * matches every `["article", id, includeAudio]` entry, whatever flag it was
-   * fetched with.
-   */
-  detail: (id: string | undefined, includeAudio?: boolean) =>
-    includeAudio === undefined ? (["article", id] as const) : (["article", id, includeAudio] as const),
-  /** Every cached Article list, or the one cached under `params`. */
-  lists: (params?: ArticlesQueryParams) =>
-    params === undefined ? (["articles"] as const) : (["articles", params] as const),
-  /** Every cached Bookmarks page, or one page. */
-  bookmarks: (page?: number, perPage?: number) =>
-    page === undefined ? (["bookmarks"] as const) : (["bookmarks", page, perPage] as const),
-  /** Every cached bookmark check, or the one for `articleId`. */
-  bookmarkCheck: (articleId?: string) =>
-    articleId === undefined ? (["bookmark-check"] as const) : (["bookmark-check", articleId] as const),
-};
 
 type ArticleChange = (article: Article) => Article;
 

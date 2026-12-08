@@ -2,20 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@/test/fetch-stub";
 import { useArchiveArticle } from "./useApi";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Server Error",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const LIST_KEY = ["articles", { page: 1 }];
 
@@ -66,7 +57,7 @@ describe("useArchiveArticle", () => {
   });
 
   it("restores the cached list when the request fails", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, false, 500));
+    fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, 500));
 
     const { queryClient, result } = setup();
 
