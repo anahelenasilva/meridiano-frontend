@@ -33,6 +33,25 @@ describe("the query key lint rule", () => {
     expect(errors).toHaveLength(3);
   });
 
+  it("fails template-literal, satisfies, getQueryState and key-constant keys", async () => {
+    const errors = await keyErrors(
+      `${HEADER}const AUDIO_JOBS_KEY = ["audio-jobs"] as const;
+export function useX(id: string) {
+  const qc = useQueryClient();
+  qc.getQueryState(["articles"]);
+  useQuery({ queryKey: [\`article\`, id], queryFn: () => 1 });
+  useQuery({ queryKey: ["briefing", id] satisfies readonly unknown[], queryFn: () => 1 });
+  return AUDIO_JOBS_KEY;
+}
+`,
+    );
+    expect(errors).toHaveLength(4);
+  });
+
+  it("passes a string array that is not a query key", async () => {
+    expect(await keyErrors('export const DATE_PRESETS = ["yesterday", "week"] as const;\n')).toEqual([]);
+  });
+
   it("passes keys built by the key module", async () => {
     const errors = await keyErrors(
       `${HEADER}import { articleKeys } from "@/hooks/queryKeys";

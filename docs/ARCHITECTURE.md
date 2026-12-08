@@ -85,7 +85,7 @@ Page or component
 ### Query hooks (`src/hooks/useApi.ts`)
 
 - The query key module, `src/hooks/queryKeys.ts`, builds every query key: `articleKeys`, `briefingKeys`, `youtubeKeys`, `audioKeys`, `profileKeys` and `askKeys`. A key names the resource and its params, e.g. `articleKeys.lists(params)` is `["articles", params]`; called without params, a builder returns the partial key that invalidates every entry of that resource.
-- `pnpm lint` fails on a literal key array (`queryKey: ["articles"]`, or one passed to `invalidateQueries`, `setQueryData` or `getQueryData`) anywhere in `src/` but the key module and tests. Add a builder there instead.
+- `pnpm lint` fails on a literal key array, one whose first element is a string, anywhere in `src/` but the key module and tests: as a `queryKey`, as the positional key of a `QueryClient` method such as `setQueryData` or `getQueryData`, or in a constant whose name ends in `key` (`AUDIO_JOBS_KEY`). Add a builder to the key module instead. A key array built some other way, such as passed through a helper, gets past the rule.
 - Mutations update or invalidate the affected queries once they succeed.
 - The Article cache module (`src/hooks/articleCache.ts`) holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
