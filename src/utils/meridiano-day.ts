@@ -5,24 +5,22 @@
  * and the API both mean it reads it from this module, never from the browser
  * zone or from `toISOString`.
  */
+import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 
 const MERIDIANO_ZONE = "America/Sao_Paulo";
+const inMeridianoZone = tz(MERIDIANO_ZONE);
 
 const wallClockFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: MERIDIANO_ZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
 });
 
-type WallClockPart = "year" | "month" | "day" | "hour" | "minute" | "second";
+type WallClockPart = "year" | "month" | "day";
 
-/** The Sao Paulo wall-clock fields `instant` falls on, each already zero padded. */
+/** The Sao Paulo calendar fields `instant` falls on, each already zero padded. */
 function wallClockParts(instant: Date): Record<WallClockPart, string> {
   const parts = wallClockFormat.formatToParts(instant);
   const part = (type: WallClockPart) => parts.find((p) => p.type === type)?.value ?? "";
@@ -30,9 +28,6 @@ function wallClockParts(instant: Date): Record<WallClockPart, string> {
     year: part("year"),
     month: part("month"),
     day: part("day"),
-    hour: part("hour"),
-    minute: part("minute"),
-    second: part("second"),
   };
 }
 
@@ -58,19 +53,6 @@ export function meridianoDay(instant: Date): Date {
 export function meridianoDayString(instant: Date): string {
   const { year, month, day } = wallClockParts(instant);
   return `${year}-${month}-${day}`;
-}
-
-/** The Sao Paulo wall-clock date and time `instant` falls on, as a local `Date`. */
-function meridianoWallClock(instant: Date): Date {
-  const { year, month, day, hour, minute, second } = wallClockParts(instant);
-  return new Date(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-    Number(second),
-  );
 }
 
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -113,5 +95,5 @@ export function formatMeridiano(value: string | null | undefined, pattern: strin
   }
   const instant = parseInstant(value);
   if (Number.isNaN(instant.getTime())) return "";
-  return format(meridianoWallClock(instant), pattern);
+  return format(instant, pattern, { in: inMeridianoZone });
 }
