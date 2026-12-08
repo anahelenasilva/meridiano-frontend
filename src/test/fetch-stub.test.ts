@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchProfiles } from "@/services/api";
-import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
+import { emptyResponse, installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -25,6 +25,23 @@ describe("jsonResponse", () => {
   it("makes the fetch wrapper throw the body's message for an error status", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ message: "Name already exists" }, 400));
     await expect(fetchProfiles()).rejects.toThrow("Name already exists");
+  });
+});
+
+describe("emptyResponse", () => {
+  it("is a 204 No Content with an empty body by default", async () => {
+    const res = emptyResponse();
+    expect(res.ok).toBe(true);
+    expect(res.status).toBe(204);
+    expect(res.statusText).toBe("No Content");
+    expect(await res.text()).toBe("");
+    await expect(res.json()).rejects.toThrow(SyntaxError);
+  });
+
+  it("is not ok for an error status", () => {
+    const res = emptyResponse(503);
+    expect(res.ok).toBe(false);
+    expect(res.statusText).toBe("Service Unavailable");
   });
 });
 

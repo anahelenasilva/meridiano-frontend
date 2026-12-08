@@ -11,7 +11,10 @@ const STATUS_TEXT: Record<number, string> = {
   404: "Not Found",
   409: "Conflict",
   422: "Unprocessable Entity",
+  429: "Too Many Requests",
   500: "Internal Server Error",
+  502: "Bad Gateway",
+  503: "Service Unavailable",
 };
 
 /**
@@ -28,6 +31,23 @@ export function jsonResponse(body: unknown, status = 200): Response {
     json: async () => body,
     text: async () => JSON.stringify(body),
   } as Response;
+}
+
+/**
+ * A `fetch` response with no body, such as a `204 No Content`. `text()` gives
+ * `""` and `json()` throws, as a real empty response does.
+ */
+export function emptyResponse(status = 204): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: STATUS_TEXT[status] ?? "",
+    headers: new Headers(),
+    json: async () => {
+      throw new SyntaxError("Unexpected end of JSON input");
+    },
+    text: async () => "",
+  } as unknown as Response;
 }
 
 export type FetchRouteHandler = (url: string, init: RequestInit) => Response | Promise<Response>;

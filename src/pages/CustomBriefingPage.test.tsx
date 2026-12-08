@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@/test/fetch-stub";
 import CustomBriefingPage from "./CustomBriefingPage";
 
 const article = {
@@ -24,16 +25,7 @@ function bodyFor(url: string) {
 
 vi.stubGlobal(
   "fetch",
-  vi.fn((url: string) => {
-    const body = bodyFor(url);
-    return Promise.resolve({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: async () => body,
-      text: async () => JSON.stringify(body),
-    } as Response);
-  }),
+  vi.fn(async (url: string) => jsonResponse(bodyFor(url))),
 );
 
 function renderPage() {

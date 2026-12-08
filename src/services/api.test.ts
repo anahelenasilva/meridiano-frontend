@@ -1,31 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyResponse, jsonResponse } from "@/test/fetch-stub";
 import { checkBookmark, deleteCategory, fetchBookmarks, removeBookmark, saveNote } from "./api";
 
 const fetchMock = vi.fn();
 
 vi.stubGlobal("fetch", fetchMock);
-
-function mockJsonResponse(body: unknown) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: "OK",
-    text: async () => JSON.stringify(body),
-    json: async () => body,
-  } as unknown as Response;
-}
-
-function mockEmptyResponse(status = 204) {
-  return {
-    ok: true,
-    status,
-    statusText: "No Content",
-    text: async () => "",
-    json: async () => {
-      throw new SyntaxError("Unexpected end of JSON input");
-    },
-  } as unknown as Response;
-}
 
 describe("bookmark API helpers", () => {
   beforeEach(() => {
@@ -34,7 +13,7 @@ describe("bookmark API helpers", () => {
   });
 
   it("omits user identifiers from bookmark listing requests", async () => {
-    fetchMock.mockResolvedValue(mockJsonResponse({ bookmarks: [] }));
+    fetchMock.mockResolvedValue(jsonResponse({ bookmarks: [] }));
 
     await fetchBookmarks(1, 20);
 
@@ -49,7 +28,7 @@ describe("bookmark API helpers", () => {
   });
 
   it("omits user identifiers from bookmark checks", async () => {
-    fetchMock.mockResolvedValue(mockJsonResponse({ bookmarked: false }));
+    fetchMock.mockResolvedValue(jsonResponse({ bookmarked: false }));
 
     await checkBookmark("article-123");
 
@@ -60,7 +39,7 @@ describe("bookmark API helpers", () => {
   });
 
   it("omits user identifiers from bookmark removal", async () => {
-    fetchMock.mockResolvedValue(mockJsonResponse({ success: true }));
+    fetchMock.mockResolvedValue(jsonResponse({ success: true }));
 
     await removeBookmark("article-123");
 
@@ -80,7 +59,7 @@ describe("deleteCategory", () => {
   });
 
   it("resolves without throwing on a 204 No Content response", async () => {
-    fetchMock.mockResolvedValue(mockEmptyResponse(204));
+    fetchMock.mockResolvedValue(emptyResponse(204));
 
     await expect(deleteCategory("category-123")).resolves.toBeUndefined();
   });
@@ -93,7 +72,7 @@ describe("saveNote", () => {
   });
 
   it("POSTs to /api/notes with the source and content", async () => {
-    fetchMock.mockResolvedValue(mockJsonResponse({ note: null }));
+    fetchMock.mockResolvedValue(jsonResponse({ note: null }));
 
     await saveNote("article", "article-123", "hello");
 
@@ -118,7 +97,7 @@ describe("apiFetch outside development", () => {
   });
 
   it("calls the API on the page's own origin", async () => {
-    fetchMock.mockResolvedValue(mockJsonResponse({ bookmarks: [] }));
+    fetchMock.mockResolvedValue(jsonResponse({ bookmarks: [] }));
 
     await fetchBookmarks(1, 20);
 
