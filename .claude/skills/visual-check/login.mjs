@@ -21,13 +21,13 @@ if (origins.length === 0) {
 }
 
 try {
-  const { reused, username, expires, stateFile } = await signIn({
+  const { reused, username, expires } = await signIn({
     origins,
     stateFile: STATE_FILE,
     fresh: process.argv.includes("--fresh"),
   });
   console.log(`${reused ? "reusing cached" : "new"} session for ${username}, token expires ${expires.toISOString()}`);
-  console.log(`state file: ${stateFile}`);
+  console.log(`state file: ${STATE_FILE}`);
 } catch (error) {
   console.error(error.message);
   process.exit(1);

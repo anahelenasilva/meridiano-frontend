@@ -32,13 +32,13 @@ export function sessionCachePath() {
   return join(homedir(), ".cache", "meridiano", "session.json");
 }
 
-export function tokenExpiry(token) {
+function tokenExpiry(token) {
   const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
   return new Date(payload.exp * 1000);
 }
 
 // .env.test is gitignored, so worktrees lack it; read the main checkout's copy.
-export function mainCheckoutEnvPath() {
+function mainCheckoutEnvPath() {
   const gitDir = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
     encoding: "utf8",
   }).trim();
@@ -114,7 +114,7 @@ async function login() {
 /**
  * Writes a Playwright storage-state file that signs each origin in.
  * @param {{ origins: string[], stateFile: string, fresh?: boolean }} options
- * @returns {Promise<{ reused: boolean, username: string, expires: Date, stateFile: string }>}
+ * @returns {Promise<{ reused: boolean, username: string, expires: Date }>}
  */
 export async function signIn({ origins, stateFile, fresh = false }) {
   if (!origins?.length) throw new Error("Pass each frontend origin to sign in, e.g. http://localhost:5181");
@@ -134,6 +134,5 @@ export async function signIn({ origins, stateFile, fresh = false }) {
     reused: Boolean(cached),
     username: session.user.username,
     expires: tokenExpiry(session.access_token),
-    stateFile,
   };
 }
