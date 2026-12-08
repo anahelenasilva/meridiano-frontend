@@ -22,7 +22,9 @@ const baseCategories = [
   { id: "cat-2", name: "Tech", color: "#3b82f6", channelCount: 0 },
 ];
 
-function stubCategoriesApi(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
+function stubCategoriesApi(
+  overrides: Partial<Record<"create" | "rename" | "delete", () => Promise<Response>>> = {},
+) {
   installFetchRoutes(fetchMock, {
     "POST /api/youtube/categories": () =>
       overrides.create?.() ?? jsonResponse({ id: "cat-3", name: "Vlogs", color: "#10b981" }),

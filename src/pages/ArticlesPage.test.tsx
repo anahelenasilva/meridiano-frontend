@@ -68,7 +68,7 @@ function articlesResponse(articles: ReturnType<typeof article>[]) {
 }
 
 function stubArticlesApi(
-  overrides: Partial<Record<string, (url: string) => Promise<Response>>> = {},
+  overrides: Partial<Record<"list" | "audioJobs", (url: string) => Promise<Response>>> = {},
 ) {
   installFetchRoutes(fetchMock, {
     "GET /api/articles": (url) => overrides.list?.(url) ?? jsonResponse(articlesResponse([article()])),

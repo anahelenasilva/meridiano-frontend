@@ -69,7 +69,11 @@ const TRANSCRIPTIONS_RESPONSE = {
   ],
 };
 
-function stubTranscriptionsApi(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
+type TranscriptionsRoute = "failedJobs" | "dismissJob" | "list" | "setCategories" | "audioJobs";
+
+function stubTranscriptionsApi(
+  overrides: Partial<Record<TranscriptionsRoute, () => Promise<Response>>> = {},
+) {
   installFetchRoutes(fetchMock, {
     "GET /api/youtube/transcriptions/jobs/failed": () =>
       overrides.failedJobs?.() ?? jsonResponse({ jobs: [] }),

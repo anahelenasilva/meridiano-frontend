@@ -29,7 +29,9 @@ const CATEGORIES: CategoryWithCount[] = [
   { id: "cat-2", name: "travel", color: "#10b981", channelCount: 0 },
 ];
 
-function stubCategoriesApi(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
+function stubCategoriesApi(
+  overrides: Partial<Record<"list" | "create", () => Promise<Response>>> = {},
+) {
   installFetchRoutes(fetchMock, {
     "GET /api/youtube/categories": () => overrides.list?.() ?? jsonResponse(CATEGORIES),
     "POST /api/youtube/categories": () =>

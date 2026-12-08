@@ -49,7 +49,9 @@ function audioLibraryResponse(overrides: Partial<{
   };
 }
 
-function stubAudioLibraryApi(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
+function stubAudioLibraryApi(
+  overrides: Partial<Record<"jobs" | "list", () => Promise<Response>>> = {},
+) {
   installFetchRoutes(fetchMock, {
     "/api/audio/jobs": () => overrides.jobs?.() ?? jsonResponse({ jobs: [] }),
     "/api/audio": () => overrides.list?.() ?? jsonResponse(audioLibraryResponse()),
