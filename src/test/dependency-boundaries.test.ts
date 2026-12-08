@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -27,14 +27,20 @@ const LEGAL_TREE: Record<string, string> = {
 };
 
 let baseDir: string | undefined;
+const scratchDirs: string[] = [];
 
 afterEach(() => {
   if (baseDir) rmSync(baseDir, { recursive: true, force: true });
   baseDir = undefined;
+  for (const dir of scratchDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-async function cruiseTree(plants: Record<string, string>) {
-  baseDir = mkdtempSync(join(tmpdir(), "depcruise-"));
+// dependency-cruiser reports resolved imports relative to the real path. When
+// the temp folder sits behind a symlink (macOS: /var → /private/var), a
+// symlinked baseDir turns `src/...` into `../../private/var/.../src/...`, and
+// the rules anchored on `^src/` see nothing. So baseDir is the real path.
+async function cruiseTree(plants: Record<string, string>, parentDir = tmpdir()) {
+  baseDir = realpathSync(mkdtempSync(join(parentDir, "depcruise-")));
   for (const [path, source] of Object.entries({ ...LEGAL_TREE, ...plants })) {
     const file = join(baseDir, path);
     mkdirSync(dirname(file), { recursive: true });
@@ -107,5 +113,26 @@ describe(".dependency-cruiser.cjs", () => {
     ],
   ])("fails %s on a planted import", async (_rule, plants, expected) => {
     expect((await cruiseTree(plants)).sort()).toEqual(expected);
+  });
+
+  it("reports src/ paths when the temp folder is reached through a symlink", async () => {
+    const realParent = mkdtempSync(join(tmpdir(), "depcruise-real-"));
+    const linkedParent = `${realParent}-link`;
+    scratchDirs.push(realParent, linkedParent);
+    symlinkSync(realParent, linkedParent, "dir");
+
+    const violations = await cruiseTree(
+      {
+        "src/components/Plant.tsx": 'import "../services/api";',
+        "src/utils/a.ts": 'import "./b";',
+        "src/utils/b.ts": 'import "./a";',
+      },
+      linkedParent,
+    );
+
+    expect(violations.sort()).toEqual([
+      "fetch-wrapper-through-hooks: src/components/Plant.tsx",
+      "no-circular: src/utils/a.ts",
+    ]);
   });
 });
