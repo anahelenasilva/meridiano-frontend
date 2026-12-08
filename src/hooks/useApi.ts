@@ -117,9 +117,10 @@ function applyArticlePatch(article: Article, patch: UpdateArticlePayload): Artic
 /**
  * An edit has to land in every cached view of the article, not just the one
  * that was open: the detail page and the bookmarks list, which embeds a full
- * Article per bookmark. Writing the patch into those caches synchronously (the
- * useSaveNote pattern) makes the change visible immediately instead of after a
- * refetch; the invalidations that follow keep the server authoritative.
+ * Article per bookmark. writeArticleToCaches writes the patch into those
+ * caches synchronously, as Note writes do, so the change shows immediately
+ * instead of after a refetch; the invalidations that follow keep the server
+ * authoritative.
  * Article lists are only invalidated, not patched (see writeArticleToCaches
  * in the Article cache module for why). The mutation response is
  * deliberately not used as the source of truth: the backend returns a bare
@@ -146,7 +147,7 @@ type ArchiveAction = "archive" | "unarchive";
 /**
  * Archiving from a list removes the card immediately: dismissing an item and
  * watching it sit there until a refetch lands defeats the point. setQueriesData
- * covers every cached ["articles", params] entry, since the active and archived
+ * covers every cached Article list (articleKeys.lists()), since the active and archived
  * lists cache under different params. Bookmarks is invalidated because
  * archiving also hides the article there.
  *
@@ -193,8 +194,6 @@ export function useArchiveArticle(articleId: string) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
       queryClient.invalidateQueries({ queryKey: articleKeys.bookmarks() });
-      // Partial key match: covers every ["article", id, includeAudio] cache
-      // entry regardless of the includeAudio flag it was fetched with.
       queryClient.invalidateQueries({ queryKey: articleKeys.detail(articleId) });
     },
   });
@@ -297,8 +296,8 @@ export function useToggleBookmark() {
   const queryClient = useQueryClient();
 
   // The articles list embeds is_bookmarked per item, so a card's icon only
-  // follows a toggle if ["articles"] is invalidated alongside the two bookmark
-  // keys.
+  // follows a toggle if the Article lists are invalidated alongside the two
+  // bookmark keys.
   const invalidateBookmarkState = () => {
     queryClient.invalidateQueries({ queryKey: articleKeys.bookmarks() });
     queryClient.invalidateQueries({ queryKey: articleKeys.bookmarkCheck() });
