@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAppendNote, useSaveNote } from "@/hooks/useApi";
-import type { Note } from "@/types";
+import type { Note, SourceType } from "@/types";
 import { getErrorMessage } from "@/utils/api-error";
 
 // The separator POST /api/notes/append puts before the text it adds.
@@ -10,8 +10,6 @@ const NOTE_SEPARATOR = "\n\n";
 function formatAskTurn(question: string, answer: string) {
   return `**Q:** ${question}${NOTE_SEPARATOR}${answer}`;
 }
-
-type SourceType = "article" | "transcription";
 
 interface DraftState {
   sourceId: string;

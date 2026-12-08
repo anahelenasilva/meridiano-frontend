@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsk, useAskModels } from "@/hooks/useApi";
-import type { AskModel } from "@/types";
+import type { AskModel, SourceType } from "@/types";
 import { getErrorMessage } from "@/utils/api-error";
 
 type NoteSave = { state: "saving" } | { state: "saved" } | { state: "failed"; error: string };
@@ -20,7 +20,7 @@ interface AskTurn {
 const saveButtonLabel = { idle: "Save to note", saving: "Saving...", saved: "Saved to note", failed: "Save to note" } as const;
 
 interface AskPanelProps {
-  sourceType: "article" | "transcription";
+  sourceType: SourceType;
   sourceId: string;
   /** Adds a turn to the source's Note; rejects when that fails. Usually `useNoteDraft`'s `addAskTurn`. */
   addTurnToNote: (question: string, answer: string) => Promise<void>;

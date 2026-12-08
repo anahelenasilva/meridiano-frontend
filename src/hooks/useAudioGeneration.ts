@@ -5,12 +5,11 @@ import {
   generateArticleAudio,
   generateTranscriptionAudio,
 } from '@/services/api';
+import type { SourceType } from '@/types';
 import { getErrorMessage } from '@/utils/api-error';
 import { toast } from '@/utils/toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
-
-type SourceType = 'article' | 'transcription';
 
 interface UseAudioGenerationOptions {
   sourceType: SourceType;
