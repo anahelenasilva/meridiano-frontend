@@ -86,6 +86,7 @@ Page or component
 
 - Query keys name the resource and its params, e.g. `["articles", params]` or `["article", id, includeAudio]`.
 - Mutations update or invalidate the affected queries once they succeed.
+- The Article cache module (`src/hooks/articleCache.ts`) builds every Article, Article list, Bookmarks and bookmark check key, and holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
 
 ### State
