@@ -11,46 +11,37 @@ type ArticleListItem = components["schemas"]["ArticleListItemDto"];
 const LONG_TITLE =
   "A deliberately long article title that has to wrap on a phone screen without pushing the page sideways";
 
-export const ARTICLE_LIST_ITEM: ArticleListItem = {
+// The fields the articles list and the article detail page both show.
+const ARTICLE_FIELDS = {
   id: "e2e-article-1",
   title: LONG_TITLE,
   url: "https://example.com/news/a-very-long-url-segment-that-should-never-cause-horizontal-scrolling",
   published_date: "2026-12-01T09:00:00.000Z",
-  created_at: "2026-12-01T09:05:00.000Z",
   feed_source: "Example News",
   feed_profile: "technology",
   content_html: "<p>Article body.</p>",
   processed_content_html: "<p>Article body.</p>",
   raw_content: "Article body.",
-  processed_content: "Article body.",
   impact_rating: 4,
   image_url: null,
-  categories: ["news"],
+  categories: ["news" as const],
   has_audio: false,
   archived_at: null,
-  is_bookmarked: false,
   note: null,
 };
 
+export const ARTICLE_LIST_ITEM: ArticleListItem = {
+  ...ARTICLE_FIELDS,
+  created_at: "2026-12-01T09:05:00.000Z",
+  processed_content: "Article body.",
+  is_bookmarked: false,
+};
+
 export const ARTICLE: Article = {
-  id: ARTICLE_LIST_ITEM.id,
-  title: LONG_TITLE,
-  url: ARTICLE_LIST_ITEM.url,
-  published_date: ARTICLE_LIST_ITEM.published_date,
-  feed_source: ARTICLE_LIST_ITEM.feed_source,
-  feed_profile: ARTICLE_LIST_ITEM.feed_profile,
+  ...ARTICLE_FIELDS,
   summary: "A short summary of the article.",
-  processed_content_html: "<p>Article body.</p>",
-  content_html: "<p>Article body.</p>",
-  impact_rating: 4,
-  image_url: null,
-  categories: ["news"],
   audio: null,
-  has_audio: false,
-  archived_at: null,
-  note: null,
   is_bookmarked: true,
-  raw_content: "Article body.",
 };
 
 export const TRANSCRIPTION: YouTubeTranscription = {
