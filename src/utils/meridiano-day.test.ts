@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pinZone } from "@/test/pin-zone";
-import { meridianoDay, meridianoDayString } from "./meridiano-day";
+import { formatMeridiano, meridianoDay, meridianoDayString } from "./meridiano-day";
 
 // 22:00 on 2026-10-25 in Sao Paulo, already 2026-10-26 in UTC and in Lisbon.
 // Any instant inside the last three hours of a Brazilian day splits the two
@@ -22,5 +22,41 @@ describe("meridiano-day", () => {
 
     expect([day.getFullYear(), day.getMonth() + 1, day.getDate()]).toEqual([2026, 10, 25]);
     expect(day.getHours()).toBe(12);
+  });
+});
+
+describe("formatMeridiano", () => {
+  // Lisbon reads 2026-10-26T01:00:00Z as Oct 26, 01:00, so a label that reads
+  // the browser zone shows the wrong day and the wrong time here.
+  pinZone("Europe/Lisbon");
+
+  it("shows an instant late on a Sao Paulo evening as the Sao Paulo day", () => {
+    expect(formatMeridiano("2026-10-26T01:00:00Z", "MMM d, yyyy")).toBe("Oct 25, 2026");
+  });
+
+  it("shows a bare yyyy-MM-dd as that same day", () => {
+    expect(formatMeridiano("2026-10-25", "MMM d, yyyy")).toBe("Oct 25, 2026");
+  });
+
+  it("shows a time pattern in Sao Paulo time", () => {
+    expect(formatMeridiano("2026-10-26T01:00:00Z", "MMM d, yyyy • h:mm a")).toBe(
+      "Oct 25, 2026 • 10:00 PM",
+    );
+  });
+
+  it("reads Postgres timestamp text with no zone as UTC", () => {
+    expect(formatMeridiano("2026-10-26 01:00:00", "MMM d, yyyy • h:mm a")).toBe(
+      "Oct 25, 2026 • 10:00 PM",
+    );
+  });
+
+  it("returns an empty string for a missing value", () => {
+    expect(formatMeridiano(undefined, "MMM d, yyyy")).toBe("");
+    expect(formatMeridiano(null, "MMM d, yyyy")).toBe("");
+    expect(formatMeridiano("", "MMM d, yyyy")).toBe("");
+  });
+
+  it("returns an empty string for an unreadable value", () => {
+    expect(formatMeridiano("not a date", "MMM d, yyyy")).toBe("");
   });
 });

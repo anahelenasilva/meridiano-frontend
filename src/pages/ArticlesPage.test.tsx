@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-rou
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ArticlesPage from "./ArticlesPage";
 import { ARTICLE_CATEGORIES } from "@/constants/categories";
+import { pinZone } from "@/test/pin-zone";
 import { toast } from "@/utils/toast";
 
 vi.mock("@/utils/toast", () => ({
@@ -44,6 +45,7 @@ function article(overrides: Partial<{
   has_audio: boolean;
   categories: string[];
   is_bookmarked: boolean;
+  published_date: string;
 }> = {}) {
   return {
     id: "art-1",
@@ -830,5 +832,28 @@ describe("ArticlesPage page past the end of the list", () => {
     await waitFor(() =>
       expect(screen.getByText("Showing 0 - 0 of 0 articles")).toBeInTheDocument(),
     );
+  });
+});
+
+describe("ArticlesPage card date", () => {
+  // Lisbon reads 2026-10-26T01:00:00Z as Oct 26; Sao Paulo, and so the date
+  // filters, read it as 22:00 on Oct 25.
+  pinZone("Europe/Lisbon");
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it("shows the Meridiano Day an Article was published on, not the browser's day", async () => {
+    installFetchRoutes({
+      list: () =>
+        Promise.resolve(
+          jsonResponse(articlesResponse([article({ published_date: "2026-10-26T01:00:00Z" })])),
+        ),
+    });
+    renderPage();
+
+    expect(await screen.findByText("Oct 25, 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Oct 26, 2026")).not.toBeInTheDocument();
   });
 });

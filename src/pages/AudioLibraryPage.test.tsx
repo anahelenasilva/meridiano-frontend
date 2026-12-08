@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { format } from "date-fns";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pinZone } from "@/test/pin-zone";
 import AudioLibraryPage from "./AudioLibraryPage";
 
 const fetchMock = vi.fn();
@@ -92,15 +92,11 @@ describe("AudioLibraryPage", () => {
 
     await waitFor(() => expect(screen.getByText("An Article")).toBeInTheDocument());
     expect(screen.getByText("Example Feed")).toBeInTheDocument();
-    expect(
-      screen.getByText(format(new Date("2024-01-01"), "MMM d, yyyy")),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Jan 1, 2024")).toBeInTheDocument();
 
     expect(screen.getByText("A Video")).toBeInTheDocument();
     expect(screen.getByText("Some Channel")).toBeInTheDocument();
-    expect(
-      screen.getByText(format(new Date("2024-01-05"), "MMM d, yyyy")),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Jan 5, 2024")).toBeInTheDocument();
   });
 
   it("renders an audio element per row sourced from the item's presigned_url", async () => {
@@ -171,6 +167,45 @@ describe("AudioLibraryPage", () => {
     await waitFor(() =>
       expect(screen.getByText("You have no Audio Summaries yet.")).toBeInTheDocument(),
     );
+  });
+
+  it("leaves out the date when published_at cannot be read", async () => {
+    const [first, second] = audioLibraryResponse().audios as Record<string, unknown>[];
+    installFetchRoutes({
+      list: () =>
+        Promise.resolve(
+          jsonResponse(audioLibraryResponse({ audios: [{ ...first, published_at: "not a date" }, second] })),
+        ),
+    });
+    renderPage();
+
+    const title = await screen.findByText(String(first.title));
+    const row = title.parentElement as HTMLElement;
+    expect(row.querySelectorAll("span")).toHaveLength(1);
+    expect(screen.queryByText(/Invalid/)).not.toBeInTheDocument();
+  });
+
+  describe("under a zone where the browser day and the Meridiano Day differ", () => {
+    // Lisbon reads 01:00 UTC on Oct 26 as Oct 26; Sao Paulo reads it as Oct 25.
+    pinZone("Europe/Lisbon");
+
+    it("reads Postgres timestamp text as UTC and shows its Meridiano Day", async () => {
+      const [first, second] = audioLibraryResponse().audios as Record<string, unknown>[];
+      installFetchRoutes({
+        list: () =>
+          Promise.resolve(
+            jsonResponse(
+              audioLibraryResponse({
+                audios: [{ ...first, published_at: "2026-10-26 01:00:00" }, second],
+              }),
+            ),
+          ),
+      });
+      renderPage();
+
+      expect(await screen.findByText("Oct 25, 2026")).toBeInTheDocument();
+      expect(screen.queryByText("Oct 26, 2026")).not.toBeInTheDocument();
+    });
   });
 });
 

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { toast } from '@/utils/toast';
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { pinZone } from '@/test/pin-zone';
 import type { AudioJob, Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
 
@@ -36,6 +37,9 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: vi.fn() }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
+  // Used by the Edit Article form.
+  useProfiles: () => ({ data: ['default'] }),
+  useUpdateArticle: () => ({ mutate: vi.fn(), isPending: false }),
   };
 });
 
@@ -351,5 +355,29 @@ describe('ArticleDetailPage follows its Audio Generation Job without a reload', 
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(await screen.findByText(/listen to article/i)).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
+describe('ArticleDetailPage date', () => {
+  // Lisbon reads 2026-10-26T01:00:00Z as Oct 26; Sao Paulo reads it as 22:00 on Oct 25.
+  pinZone('Europe/Lisbon');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockWindow = [];
+    mockArticleData = {
+      article: { ...articleFixture('art-1'), published_date: '2026-10-26T01:00:00Z' },
+    };
+  });
+
+  it('shows the Meridiano Day on the page and in the Edit Article form', () => {
+    renderWithProviders();
+
+    expect(screen.getByText('Oct 25, 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Oct 26, 2026')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+
+    expect(screen.getByLabelText('Published date')).toHaveValue('2026-10-25');
   });
 });

@@ -13,7 +13,7 @@ import { useTranscriptions } from "@/hooks/useApi";
 import { useAudioJobLookup } from "@/hooks/useAudioGenerationJobs";
 import type { Category } from "@/types";
 import { getAudioBadgeState } from "@/utils/audio-badge";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { ChevronDown, Loader2, Pencil, Plus, Tv } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -149,7 +149,7 @@ export default function YoutubeTranscriptionsPage() {
                           />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {v.postedAt ? format(new Date(v.postedAt), "MMM d, yyyy") : ""}
+                          {formatMeridiano(v.postedAt, "MMM d, yyyy")}
                         </p>
                         <NoteEditor
                           sourceType="transcription"
