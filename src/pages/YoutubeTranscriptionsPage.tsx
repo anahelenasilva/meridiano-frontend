@@ -27,7 +27,7 @@ export default function YoutubeTranscriptionsPage() {
   } | null>(null);
   const { data, isLoading } = useTranscriptions();
   const findAudioJob = useAudioJobLookup();
-  const videos = data?.transcriptions ?? [];
+  const videos = useMemo(() => data?.transcriptions ?? [], [data]);
 
   const categoriesByChannelId = useMemo(() => {
     const map = new Map<string, Category[]>();
