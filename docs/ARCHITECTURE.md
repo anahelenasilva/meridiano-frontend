@@ -37,7 +37,7 @@
 Server data moves through three layers:
 
 1. **Pages** (`src/pages/`) render a route. They read and change server data through query hooks, and keep UI state in `useState` or the URL.
-2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation; for Article data both come from the Article cache module, `src/hooks/articleCache.ts`.
+2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They build query keys through the query key module, `src/hooks/queryKeys.ts`, and own the cache updates after a mutation; for Article data those come from the Article cache module, `src/hooks/articleCache.ts`.
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGenerationJobs` (Audio Generation Job tracking: the jobs query, its polling rule and what refreshes when a job finishes) are the two other callers of the wrapper.
@@ -84,14 +84,15 @@ Page or component
 
 ### Query hooks (`src/hooks/useApi.ts`)
 
-- Query keys name the resource and its params, e.g. `["articles", params]` or `["article", id, includeAudio]`.
+- The query key module, `src/hooks/queryKeys.ts`, builds every query key: `articleKeys`, `briefingKeys`, `youtubeKeys`, `audioKeys`, `feedProfileKeys` and `askKeys`. A key names the resource and its params, e.g. `articleKeys.lists(params)` is `["articles", params]`; a builder whose params are optional returns, called without them, the partial key that invalidates every entry of that resource (`briefingKeys.lists()` does that job for Briefing lists).
+- `pnpm lint` fails on a literal key array, one whose first element is a string, anywhere in `src/` but the key module and tests: as a `queryKey`, as the positional key of a `QueryClient` method such as `setQueryData` or `getQueryData`, or in a constant whose name ends in `key` (`AUDIO_JOBS_KEY`). Add a builder to the key module instead. A key array built some other way, such as passed through a helper, gets past the rule.
 - Mutations update or invalidate the affected queries once they succeed.
-- The Article cache module (`src/hooks/articleCache.ts`) builds every Article, Article list, Bookmarks and bookmark check key, and holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
+- The Article cache module (`src/hooks/articleCache.ts`) holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
 
 ### Audio Generation Job tracking (`src/hooks/useAudioGenerationJobs.ts`)
 
-- It owns the jobs query (`["audio-jobs"]`) and every request that queues audio from a detail page. Callers use `useAudioGenerationJob` on a detail page, `useAudioJobLookup` on a list page, `useFollowAudioJobs` on a page that only shows Audio Summaries, and `notifyAudioQueued` in a mutation that queues audio at ingestion.
+- It owns the jobs query (`audioKeys.jobs()`) and every request that queues audio from a detail page. Callers use `useAudioGenerationJob` on a detail page, `useAudioJobLookup` on a list page, `useFollowAudioJobs` on a page that only shows Audio Summaries, and `notifyAudioQueued` in a mutation that queues audio at ingestion.
 - It polls every 2 seconds while a job is `queued` or `generating`, and stops when the list is empty or holds only `failed` jobs.
 - The backend never reports `completed`. The module watches a source from when it queues audio for it or sees it in flight, and treats the source as finished when a later jobs fetch has no in-flight job for it. It then invalidates that source's detail query, its list and the Audio Library.
 - The watch list sits in a module-level `WeakMap` keyed by `QueryClient`. It is bookkeeping for the jobs query, not app state, so the app has one per query client and each test gets a fresh one.
