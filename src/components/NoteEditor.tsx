@@ -14,7 +14,6 @@ interface NoteEditorProps {
 
 export function NoteEditor({ draft, mode = "expanded" }: NoteEditorProps) {
   const [isExpanded, setIsExpanded] = useState(mode === "expanded");
-  const content = draft.text;
 
   const handleSave = async () => {
     const saved = await draft.save();
@@ -28,8 +27,8 @@ export function NoteEditor({ draft, mode = "expanded" }: NoteEditorProps) {
     setIsExpanded(false);
   };
 
-  const isEmpty = content.trim() === "";
-  const remaining = MAX_LENGTH - content.length;
+  const isEmpty = draft.text.trim() === "";
+  const remaining = MAX_LENGTH - draft.text.length;
   const showCounter = remaining <= WARNING_THRESHOLD;
 
   // Collapsed mode is only ever nested inside a clickable row/card (e.g. a react-router
@@ -72,7 +71,7 @@ export function NoteEditor({ draft, mode = "expanded" }: NoteEditorProps) {
     >
       {mode === "expanded" && <h2 className="text-lg sm:text-xl font-semibold mb-2">Note</h2>}
       <Textarea
-        value={content}
+        value={draft.text}
         onChange={(e) => draft.setText(e.target.value)}
         maxLength={MAX_LENGTH}
         rows={4}
@@ -96,7 +95,7 @@ export function NoteEditor({ draft, mode = "expanded" }: NoteEditorProps) {
         </div>
         {showCounter && (
           <p className="text-xs text-muted-foreground">
-            {content.length}/{MAX_LENGTH}
+            {draft.text.length}/{MAX_LENGTH}
           </p>
         )}
       </div>

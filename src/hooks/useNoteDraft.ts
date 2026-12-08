@@ -6,9 +6,9 @@ import { getErrorMessage } from "@/utils/api-error";
 // The separator POST /api/notes/append puts before the text it adds.
 const NOTE_SEPARATOR = "\n\n";
 
-/** How an Ask Turn reads once it is saved to a Note. */
+/** How an Ask Turn reads once it is saved to a Note: the question, a blank line, the answer. */
 function formatAskTurn(question: string, answer: string) {
-  return `**Q:** ${question}${NOTE_SEPARATOR}${answer}`;
+  return `**Q:** ${question}\n\n${answer}`;
 }
 
 interface DraftState {

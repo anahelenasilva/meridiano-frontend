@@ -12,8 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { useAudioJobs, useTranscriptions } from "@/hooks/useApi";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import type { Category, YouTubeTranscription } from "@/types";
-import type { AudioBadgeState } from "@/utils/audio-badge";
-import { audioJobKey, buildAudioJobMap, getAudioBadgeState } from "@/utils/audio-badge";
+import { audioJobKey, buildAudioJobMap, getAudioBadgeState, type AudioBadgeState } from "@/utils/audio-badge";
 import { format } from "date-fns";
 import { ChevronDown, Loader2, Pencil, Plus, Tv } from "lucide-react";
 import { useMemo, useState } from "react";
