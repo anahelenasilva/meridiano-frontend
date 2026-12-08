@@ -37,7 +37,7 @@
 Server data moves through three layers:
 
 1. **Pages** (`src/pages/`) render a route. They read and change server data through query hooks, and keep UI state in `useState` or the URL.
-2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation.
+2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation; for Article data both come from the Article cache module, `src/hooks/articleCache.ts`.
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGenerationJobs` (Audio Generation Job tracking: the jobs query, its polling rule and what refreshes when a job finishes) are the two other callers of the wrapper.
@@ -86,6 +86,7 @@ Page or component
 
 - Query keys name the resource and its params, e.g. `["articles", params]` or `["article", id, includeAudio]`.
 - Mutations update or invalidate the affected queries once they succeed.
+- The Article cache module (`src/hooks/articleCache.ts`) builds every Article, Article list, Bookmarks and bookmark check key, and holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
 
 ### Audio Generation Job tracking (`src/hooks/useAudioGenerationJobs.ts`)

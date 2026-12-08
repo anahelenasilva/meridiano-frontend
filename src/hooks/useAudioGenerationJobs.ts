@@ -1,4 +1,5 @@
 import { MESSAGES } from "@/constants/messages";
+import { articleKeys } from "@/hooks/articleCache";
 import {
   fetchAudioJobs,
   generateArticleAudio,
@@ -69,9 +70,8 @@ function watchSource(queryClient: QueryClient, sourceType: SourceType, sourceId:
 
 function refreshFinishedSource(queryClient: QueryClient, { sourceType, sourceId }: WatchedSource) {
   if (sourceType === "article") {
-    // Partial key: covers every ["article", id, includeAudio] entry.
-    queryClient.invalidateQueries({ queryKey: ["article", sourceId] });
-    queryClient.invalidateQueries({ queryKey: ["articles"] });
+    queryClient.invalidateQueries({ queryKey: articleKeys.detail(sourceId) });
+    queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
   } else {
     queryClient.invalidateQueries({ queryKey: ["youtube-transcription", sourceId] });
     queryClient.invalidateQueries({ queryKey: ["youtube-transcriptions"] });
