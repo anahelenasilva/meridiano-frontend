@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { pinZone } from "@/test/pin-zone";
-import { useArticleFilters } from "./useArticleFilters";
+import {
+  articleListSearch,
+  type ListScope,
+  readListScope,
+  useArticleFilters,
+} from "./useArticleFilters";
 
 function renderFilters(url: string) {
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -68,5 +73,35 @@ describe("useArticleFilters date presets", () => {
 
     expect(query.startDate).toBe("2026-01-02");
     expect(query.endDate).toBe("2026-01-09");
+  });
+});
+
+describe("articleListSearch", () => {
+  function listSearchAt(url: string, scope: ListScope) {
+    const { filters, page } = renderFilters(url).current;
+    return articleListSearch(filters, page, scope);
+  }
+
+  it("is empty for the default Articles list, page 1", () => {
+    expect(listSearchAt("/articles", "active")).toBe("");
+    expect(listSearchAt("/articles?page=1", "active")).toBe("");
+  });
+
+  it("carries the list's filters and a page above 1", () => {
+    expect(
+      listSearchAt("/articles?category=Tech&direction=asc&page=3", "active"),
+    ).toBe("category=Tech&direction=asc&page=3");
+  });
+
+  it("adds the Archive scope next to the filters", () => {
+    expect(listSearchAt("/archive?search=rust&page=2", "archived")).toBe(
+      "search=rust&page=2&scope=archived",
+    );
+  });
+
+  it("round-trips the scope through readListScope", () => {
+    const search = listSearchAt("/archive", "archived");
+    expect(readListScope(new URLSearchParams(search))).toBe("archived");
+    expect(readListScope(new URLSearchParams(""))).toBe("active");
   });
 });

@@ -1,4 +1,5 @@
 import type { Article } from "@/types";
+import { articleHref } from "@/utils/article-href";
 import ArchiveButton from "@/components/ArchiveButton";
 import { AudioBadge } from "@/components/AudioBadge";
 import { CustomPromptBadge } from "@/components/CustomPromptBadge";
@@ -14,6 +15,11 @@ interface ArticleCardProps {
   isBookmarked?: boolean;
   variant?: "feed" | "compact";
   audioState?: AudioBadgeState;
+  /**
+   * The list context's query string the detail URL carries, so its prev/next rail walks the
+   * list the card sits in. Only the Articles list and the Archive pass one.
+   */
+  listSearch?: string;
 }
 
 export default function ArticleCard({
@@ -22,7 +28,9 @@ export default function ArticleCard({
   isBookmarked,
   variant = "feed",
   audioState = "none",
+  listSearch,
 }: ArticleCardProps) {
+  const href = articleHref(article.id, listSearch);
   const displayDate = formatMeridiano(article.published_date, "MMM d, yyyy");
   const displaySource = article.feed_source || "";
   const displayCategory = article.categories?.[0] || "";
@@ -30,7 +38,7 @@ export default function ArticleCard({
   if (variant === "compact") {
     return (
       <Link
-        to={`/articles/${article.id}`}
+        to={href}
         className="group flex items-start gap-3 py-3 border-b border-border last:border-0"
       >
         <div className="flex-1 min-w-0 space-y-1">
@@ -77,7 +85,7 @@ export default function ArticleCard({
           </div>
           <h3 className="text-lg font-semibold leading-snug">
             <Link
-              to={`/articles/${article.id}`}
+              to={href}
               className="transition-colors after:absolute after:inset-0 group-hover:text-primary"
             >
               {article.title}

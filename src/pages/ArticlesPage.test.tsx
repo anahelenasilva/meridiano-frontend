@@ -835,6 +835,32 @@ describe("ArticlesPage page past the end of the list", () => {
   });
 });
 
+describe("ArticlesPage card links carry the list context", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it("links each card to the detail page with the list's filters, sort and page", async () => {
+    installFetchRoutes();
+    renderPage(undefined, "/articles?category=Tech&direction=asc&page=2");
+
+    expect(await screen.findByRole("link", { name: "Article One" })).toHaveAttribute(
+      "href",
+      "/articles/art-1?category=Tech&direction=asc&page=2",
+    );
+  });
+
+  it("links an Archive card to the detail page with the Archive scope", async () => {
+    installFetchRoutes();
+    renderPage("archived", "/archive");
+
+    expect(await screen.findByRole("link", { name: "Article One" })).toHaveAttribute(
+      "href",
+      "/articles/art-1?scope=archived",
+    );
+  });
+});
+
 describe("ArticlesPage card date", () => {
   // Lisbon reads 2026-10-26T01:00:00Z as Oct 26; Sao Paulo, and so the date
   // filters, read it as 22:00 on Oct 25.
