@@ -23,16 +23,30 @@ export default defineConfig({
       testMatch: /login\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
+    // The mobile layout checks run once per phone width. These two projects
+    // are the only place the viewport sizes are set.
     {
-      name: "Mobile Chrome",
+      name: "Mobile 375px",
       testIgnore: /login\.spec\.ts/,
-      use: { ...devices["Pixel 5"], storageState: E2E_STATE_FILE },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+        storageState: E2E_STATE_FILE,
+      },
       dependencies: ["setup"],
     },
     {
-      name: "Mobile Safari",
+      name: "Mobile 390px",
       testIgnore: /login\.spec\.ts/,
-      use: { ...devices["iPhone 12"], storageState: E2E_STATE_FILE },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        storageState: E2E_STATE_FILE,
+      },
       dependencies: ["setup"],
     },
   ],

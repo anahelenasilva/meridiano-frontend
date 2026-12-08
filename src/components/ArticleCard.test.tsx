@@ -50,6 +50,21 @@ describe("ArticleCard", () => {
     expect(container.querySelectorAll("a button, a input, a textarea")).toHaveLength(0);
   });
 
+  it("carries the list context it is given on its detail link", () => {
+    renderCard({}, { listSearch: "category=Tech&page=2" });
+
+    expect(screen.getByRole("link", { name: "Article One" })).toHaveAttribute(
+      "href",
+      "/articles/art-1?category=Tech&page=2",
+    );
+  });
+
+  it("carries the list context on the compact variant's link too", () => {
+    renderCard({}, { variant: "compact", listSearch: "scope=archived" });
+
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/articles/art-1?scope=archived");
+  });
+
   it("names its link with the article title, not the whole card", () => {
     renderCard({}, { onToggleBookmark: vi.fn(), isBookmarked: false });
 

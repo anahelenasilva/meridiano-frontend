@@ -195,6 +195,9 @@ export interface AudioJobsResponse {
   jobs: AudioJob[];
 }
 
+/** The kinds of source a Note, an Ask or an audio belongs to. */
+export type SourceType = "article" | "transcription";
+
 export type ArchiveScope = "active" | "archived" | "all";
 
 // Query parameter types
