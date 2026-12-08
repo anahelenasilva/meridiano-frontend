@@ -1,5 +1,5 @@
 import { usePageParam } from "@/hooks/usePageParam";
-import type { ArticlesQueryParams } from "@/types";
+import type { ArchiveScope, ArticlesQueryParams } from "@/types";
 import { meridianoDay } from "@/utils/meridiano-day";
 import { format, subDays, subMonths, subWeeks } from "date-fns";
 import { useSearchParams } from "react-router";
@@ -90,6 +90,33 @@ function toParams(filters: ArticleFilterValues): URLSearchParams {
     params.set(key, value);
   }
   return params;
+}
+
+/** The list an Article detail URL can say it was opened from. */
+export type ListScope = Extract<ArchiveScope, "active" | "archived">;
+
+/**
+ * The detail URL key that says the list context is the Archive. The filters
+ * hook reads only the keys it knows, so this key never disturbs the list.
+ */
+const LIST_SCOPE_PARAM = "scope";
+
+/** The list scope a detail URL names; no scope key means the Articles list. */
+export function readListScope(params: URLSearchParams): ListScope {
+  return params.get(LIST_SCOPE_PARAM) === "archived" ? "archived" : "active";
+}
+
+/**
+ * The query string an Article detail URL carries so its prev/next rail walks
+ * the list the reader opened it from: the list's filters, sort and page, plus
+ * the Archive scope. Page 1 and the active scope are left out, like the list's
+ * own URL.
+ */
+export function articleListSearch(filters: ArticleFilterValues, page: number, scope: ListScope): string {
+  const params = toParams(filters);
+  if (page > 1) params.set("page", String(page));
+  if (scope === "archived") params.set(LIST_SCOPE_PARAM, scope);
+  return params.toString();
 }
 
 /**

@@ -7,7 +7,8 @@ import { NoteEditor } from "@/components/NoteEditor";
 import { AskPanel } from "@/components/AskPanel";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
-import { useArticle, useArticles, useBookmarkCheck, useToggleBookmark } from "@/hooks/useApi";
+import { useArticle, useBookmarkCheck, useRelatedArticles, useToggleBookmark } from "@/hooks/useApi";
+import { useArticleNeighbours } from "@/hooks/useArticleNeighbours";
 import { useAudioGenerationJob } from "@/hooks/useAudioGenerationJobs";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import { formatMeridiano } from "@/utils/meridiano-day";
@@ -42,8 +43,10 @@ export default function ArticleDetail() {
     }
   };
 
-  // Fetch all articles for prev/next and related
-  const { data: allData } = useArticles({ perPage: 50 });
+  // The rail walks the list the reader came from, kept in this URL's query.
+  const { prev: prevArticle, next: nextArticle } = useArticleNeighbours(id);
+  const primaryCategory = data?.article?.categories?.[0];
+  const related = useRelatedArticles(id, primaryCategory);
 
   // Memoized sanitized content (must be at top level, not after early returns).
   // Both are undefined until the article loads.
@@ -81,18 +84,6 @@ export default function ArticleDetail() {
     );
   }
 
-  const allArticles = allData?.articles ?? [];
-  // The rail only walks the fetched window, so an article outside it has no
-  // neighbour on either side.
-  const articleIndex = allArticles.findIndex((a) => a.id === id);
-  const isInWindow = articleIndex !== -1;
-  const prevArticle = (isInWindow ? allArticles[articleIndex - 1] : null) ?? null;
-  const nextArticle = (isInWindow ? allArticles[articleIndex + 1] : null) ?? null;
-  const primaryCategory = article.categories?.[0];
-  const related = allArticles
-    .filter((a) => a.id !== article.id && primaryCategory && a.categories?.includes(primaryCategory))
-    .slice(0, 3);
-
   const displayDate = formatMeridiano(article.published_date, "MMM d, yyyy");
 
   return (
@@ -101,7 +92,8 @@ export default function ArticleDetail() {
       <div className="hidden lg:flex flex-col items-center pt-16 gap-2 w-12 shrink-0">
         {prevArticle ? (
           <Link
-            to={`/articles/${prevArticle.id}`}
+            to={prevArticle.href}
+            aria-label="Previous article"
             className="w-9 h-9 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-foreground transition-colors"
           >
             <ChevronUp className="h-4 w-4" />
@@ -113,7 +105,8 @@ export default function ArticleDetail() {
         )}
         {nextArticle ? (
           <Link
-            to={`/articles/${nextArticle.id}`}
+            to={nextArticle.href}
+            aria-label="Next article"
             className="w-9 h-9 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-foreground transition-colors"
           >
             <ChevronDown className="h-4 w-4" />
