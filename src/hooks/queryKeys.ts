@@ -34,9 +34,10 @@ export const profileKeys = {
 };
 
 export const briefingKeys = {
-  /** Every cached Briefing list, or the one for `feedProfile`. */
-  lists: (feedProfile?: string | null) =>
-    feedProfile === undefined ? (["briefings"] as const) : (["briefings", feedProfile] as const),
+  /** Every cached Briefing list. */
+  lists: () => ["briefings"] as const,
+  /** The Briefing list for `feedProfile`, or the unfiltered one without it. */
+  list: (feedProfile?: string) => ["briefings", feedProfile ?? null] as const,
   detail: (id: string | number | undefined) => ["briefing", id] as const,
   job: (jobId: string | null | undefined) => ["briefing-job", jobId] as const,
 };

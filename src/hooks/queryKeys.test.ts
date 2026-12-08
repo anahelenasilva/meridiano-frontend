@@ -14,7 +14,12 @@ describe("query keys", () => {
     expect(isPrefix(articleKeys.bookmarks(), articleKeys.bookmarks(1, 20))).toBe(true);
     expect(isPrefix(articleKeys.bookmarkCheck(), articleKeys.bookmarkCheck("a-1"))).toBe(true);
     expect(isPrefix(audioKeys.library(), audioKeys.library(1, 20))).toBe(true);
-    expect(isPrefix(briefingKeys.lists(), briefingKeys.lists(null))).toBe(true);
+    expect(isPrefix(briefingKeys.lists(), briefingKeys.list())).toBe(true);
+    expect(isPrefix(briefingKeys.lists(), briefingKeys.list("tech"))).toBe(true);
+  });
+
+  it("caches the unfiltered Briefing list under null, the key useToggleBookmark's test pins", () => {
+    expect(briefingKeys.list()).toEqual(["briefings", null]);
   });
 
   it("keeps the YouTube Transcription detail and list keys apart", () => {

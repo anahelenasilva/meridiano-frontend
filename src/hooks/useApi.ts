@@ -341,7 +341,7 @@ export function useToggleBookmark() {
 
 export function useBriefings(feedProfile?: string): UseQueryResult<BriefingsResponse> {
   return useQuery<BriefingsResponse, Error>({
-    queryKey: briefingKeys.lists(feedProfile ?? null),
+    queryKey: briefingKeys.list(feedProfile),
     queryFn: () => fetchBriefings(feedProfile),
   });
 }
