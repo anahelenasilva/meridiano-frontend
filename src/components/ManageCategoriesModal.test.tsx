@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/utils/toast";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import ManageCategoriesModal from "./ManageCategoriesModal";
 
 vi.mock("@/utils/toast", () => ({
@@ -16,48 +17,19 @@ vi.mock("@/utils/toast", () => ({
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
-
 const baseCategories = [
   { id: "cat-1", name: "News", color: "#ec4899", channelCount: 3 },
   { id: "cat-2", name: "Tech", color: "#3b82f6", channelCount: 0 },
 ];
 
-function installFetchRoutes(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
-  fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-    const method = (options.method || "GET").toUpperCase();
-
-    if (method === "POST" && url.includes("/api/youtube/categories")) {
-      return overrides.create
-        ? overrides.create()
-        : Promise.resolve(
-            jsonResponse({ id: "cat-3", name: "Vlogs", color: "#10b981" }),
-          );
-    }
-    if (method === "PATCH" && url.includes("/api/youtube/categories/")) {
-      return overrides.rename
-        ? overrides.rename()
-        : Promise.resolve(
-            jsonResponse({ id: "cat-1", name: "Renamed", color: "#ec4899" }),
-          );
-    }
-    if (method === "DELETE" && url.includes("/api/youtube/categories/")) {
-      return overrides.delete
-        ? overrides.delete()
-        : Promise.resolve(jsonResponse({ success: true }));
-    }
-    if (url.includes("/api/youtube/categories")) {
-      return Promise.resolve(jsonResponse(baseCategories));
-    }
-    return Promise.resolve(jsonResponse({}));
+function stubCategoriesApi(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
+  installFetchRoutes(fetchMock, {
+    "POST /api/youtube/categories": () =>
+      overrides.create?.() ?? jsonResponse({ id: "cat-3", name: "Vlogs", color: "#10b981" }),
+    "PATCH /api/youtube/categories/": () =>
+      overrides.rename?.() ?? jsonResponse({ id: "cat-1", name: "Renamed", color: "#ec4899" }),
+    "DELETE /api/youtube/categories/": () => overrides.delete?.() ?? jsonResponse({ success: true }),
+    "/api/youtube/categories": () => jsonResponse(baseCategories),
   });
 }
 
@@ -77,7 +49,7 @@ function renderModal() {
 describe("ManageCategoriesModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    installFetchRoutes();
+    stubCategoriesApi();
   });
 
   it("lists categories with their channel counts and color swatches", async () => {
@@ -156,8 +128,8 @@ describe("ManageCategoriesModal", () => {
   });
 
   it("shows an error toast when create fails", async () => {
-    installFetchRoutes({
-      create: () => Promise.resolve(jsonResponse({ message: "Name already exists" }, false, 400)),
+    stubCategoriesApi({
+      create: () => Promise.resolve(jsonResponse({ message: "Name already exists" }, 400)),
     });
     renderModal();
     await screen.findByText("News");
@@ -173,8 +145,8 @@ describe("ManageCategoriesModal", () => {
   });
 
   it("shows an error toast when rename fails and keeps the row in edit mode", async () => {
-    installFetchRoutes({
-      rename: () => Promise.resolve(jsonResponse({ message: "Rename rejected" }, false, 400)),
+    stubCategoriesApi({
+      rename: () => Promise.resolve(jsonResponse({ message: "Rename rejected" }, 400)),
     });
     renderModal();
     await screen.findByText("News");
@@ -190,8 +162,8 @@ describe("ManageCategoriesModal", () => {
   });
 
   it("shows an error toast when delete fails and keeps the category listed", async () => {
-    installFetchRoutes({
-      delete: () => Promise.resolve(jsonResponse({ message: "Delete rejected" }, false, 400)),
+    stubCategoriesApi({
+      delete: () => Promise.resolve(jsonResponse({ message: "Delete rejected" }, 400)),
     });
     renderModal();
     await screen.findByText("News");

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { pinZone } from "@/test/pin-zone";
 import type { Article } from "@/types";
 import { toast } from "@/utils/toast";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import EditArticleModal from "./EditArticleModal";
 
 vi.mock("@/utils/toast", () => ({
@@ -17,16 +18,6 @@ vi.mock("@/utils/toast", () => ({
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const baseArticle: Article = {
   id: "art-1",
@@ -48,25 +39,12 @@ const baseArticle: Article = {
 };
 
 // Route fetch by method/url so the service function + hooks run for real.
-function installFetchRoutes() {
-  fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-    const method = (options.method || "GET").toUpperCase();
-    if (method === "PATCH" && url.includes("/api/articles/art-1")) {
-      return Promise.resolve(jsonResponse({ article: { ...baseArticle } }));
-    }
-    if (url.includes("/api/profiles")) {
-      return Promise.resolve(jsonResponse(["Tech", "World", "Science"]));
-    }
-    if (url.includes("/api/articles")) {
-      return Promise.resolve(
-        jsonResponse({
-          articles: [
-            { ...baseArticle, categories: ["AI", "Politics", "Economy"] },
-          ],
-        }),
-      );
-    }
-    return Promise.resolve(jsonResponse({}));
+function stubArticleApi() {
+  installFetchRoutes(fetchMock, {
+    "PATCH /api/articles/art-1": () => jsonResponse({ article: { ...baseArticle } }),
+    "/api/profiles": () => jsonResponse(["Tech", "World", "Science"]),
+    "/api/articles": () =>
+      jsonResponse({ articles: [{ ...baseArticle, categories: ["AI", "Politics", "Economy"] }] }),
   });
 }
 
@@ -97,7 +75,7 @@ describe("EditArticleModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    installFetchRoutes();
+    stubArticleApi();
   });
 
   it("prefills the form from the passed Article", () => {
@@ -267,17 +245,10 @@ describe("EditArticleModal", () => {
   });
 
   it("on a failed save shows an error toast and does not close", async () => {
-    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-      const method = (options.method || "GET").toUpperCase();
-      if (method === "PATCH") {
-        return Promise.resolve(
-          jsonResponse({ message: "Server rejected" }, false, 400),
-        );
-      }
-      if (url.includes("/api/profiles")) {
-        return Promise.resolve(jsonResponse(["Tech"]));
-      }
-      return Promise.resolve(jsonResponse({ articles: [] }));
+    installFetchRoutes(fetchMock, {
+      "PATCH /api/articles": () => jsonResponse({ message: "Server rejected" }, 400),
+      "/api/profiles": () => jsonResponse(["Tech"]),
+      "/api/articles": () => jsonResponse({ articles: [] }),
     });
 
     const { onOpenChange } = renderModal();

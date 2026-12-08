@@ -3,21 +3,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArticleDetailResponse, Note } from "@/types";
+import { jsonResponse } from "@/test/fetch-stub";
 import { useArticle } from "./useApi";
 import { useNoteDraft } from "./useNoteDraft";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Server Error",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const note = (content: string): Note => ({
   id: "n1",
@@ -181,7 +172,7 @@ describe("useNoteDraft", () => {
     });
 
     it("rejects and leaves the draft alone when the append fails", async () => {
-      fetchMock.mockResolvedValue(jsonResponse({ message: "The note would exceed 20000 characters" }, false, 400));
+      fetchMock.mockResolvedValue(jsonResponse({ message: "The note would exceed 20000 characters" }, 400));
       const { result } = setup({ "a-1": note("Saved line") });
       act(() => result.current.setText("Saved line, edited"));
 
@@ -246,7 +237,7 @@ describe("useNoteDraft", () => {
     });
 
     it("keeps typing and reports the error when Save fails", async () => {
-      fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, false, 500));
+      fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, 500));
       const { result } = setup({ "a-1": null });
       act(() => result.current.setText("keep me"));
 

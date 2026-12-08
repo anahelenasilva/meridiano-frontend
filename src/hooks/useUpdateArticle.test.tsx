@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import EditArticleModal from "@/components/EditArticleModal";
 import { useArticle, useBookmarks } from "@/hooks/useApi";
 import type { Article } from "@/types";
+import { jsonResponse } from "@/test/fetch-stub";
 
 vi.mock("@/utils/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -11,16 +12,6 @@ vi.mock("@/utils/toast", () => ({
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: "OK",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const baseArticle: Article = {
   id: "art-1",

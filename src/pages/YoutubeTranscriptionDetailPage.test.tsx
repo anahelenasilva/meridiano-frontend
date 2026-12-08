@@ -1,8 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
-import { toast } from '@/utils/toast';
-import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { AudioJob, YouTubeTranscriptionDetailResponse } from '@/types';
 import YoutubeTranscriptionDetailPage from './YoutubeTranscriptionDetailPage';
 
@@ -19,32 +18,21 @@ vi.mock('react-router', async (importOriginal) => {
   };
 });
 
-vi.mock('@/hooks/useApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/hooks/useApi')>();
-  return {
-  useTranscription: (id: string | undefined) =>
-    useRealAudio ? actual.useTranscription(id) : { data: mockTranscriptionData, isLoading: false },
+vi.mock('@/hooks/useApi', () => ({
+  useTranscription: () => ({ data: mockTranscriptionData, isLoading: false }),
   useSaveNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAsk: () => ({ mutate: mockAsk, isPending: false }),
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: mockAppend }),
-  };
-});
+}));
 
 let mockAudioJob: AudioJob | undefined;
 
-// The flow test at the bottom runs the real hooks against a stubbed fetch.
-let useRealAudio = false;
-
-vi.mock('@/hooks/useAudioGenerationJobs', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/hooks/useAudioGenerationJobs')>();
-  return {
-    useAudioGenerationJob: (options: Parameters<typeof actual.useAudioGenerationJob>[0]) =>
-      useRealAudio
-        ? actual.useAudioGenerationJob(options)
-        : { job: mockAudioJob, generate: mockGenerateAudio, isRequesting: false },
-  };
-});
+// The Audio Generation Job flow against the real hooks is in
+// YoutubeTranscriptionDetailPage.audio-flow.test.tsx.
+vi.mock('@/hooks/useAudioGenerationJobs', () => ({
+  useAudioGenerationJob: () => ({ job: mockAudioJob, generate: mockGenerateAudio, isRequesting: false }),
+}));
 
 vi.mock('@/utils/toast', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -171,69 +159,5 @@ describe('YoutubeTranscriptionDetailPage Save to note', () => {
       content: '**Q:** Why?\n\nBecause.',
     });
     expect(screen.getByPlaceholderText(/add a private note/i)).toHaveValue('my line\n\n**Q:** Why?\n\nBecause.');
-  });
-});
-
-describe('YoutubeTranscriptionDetailPage follows its Audio Generation Job without a reload', () => {
-  const fetchMock = vi.fn();
-  let stage: 'none' | 'queued' | 'generating' | 'done' = 'none';
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockAudioJob = undefined;
-    useRealAudio = true;
-    stage = 'none';
-    vi.stubGlobal('fetch', fetchMock);
-    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-      const method = (options.method || 'GET').toUpperCase();
-      const json = (body: unknown) =>
-        Promise.resolve({
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          json: async () => body,
-          text: async () => JSON.stringify(body),
-        } as Response);
-      if (method === 'POST' && url.includes('/api/youtube/transcriptions/tr-1/audio')) {
-        stage = 'queued';
-        return json({ jobId: 'j1', message: 'queued' });
-      }
-      if (url.includes('/api/audio/jobs')) {
-        const inFlight = stage === 'queued' || stage === 'generating';
-        return json({
-          jobs: inFlight ? [{ source_type: 'transcription', source_id: 'tr-1', state: stage, error: null }] : [],
-        });
-      }
-      if (method === 'GET' && url.includes('/api/youtube/transcriptions/tr-1')) {
-        return json({ ...mockTranscriptionData, audio: stage === 'done' ? { id: 'a1', s3_key: 'k', file_size_bytes: 10, presigned_url: 'https://example.com/new.mp3' } : undefined });
-      }
-      return json({});
-    });
-  });
-
-  afterEach(() => {
-    useRealAudio = false;
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  it('shows Queued, then Generating, then the player after Generate Audio', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    renderWithProviders();
-
-    fireEvent.click(await screen.findByRole('button', { name: /generate audio/i }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent(/queued/i);
-    expect(screen.getByRole('button', { name: /generate audio/i })).toBeDisabled();
-    expect(vi.mocked(toast.success).mock.calls[0]?.[0]).not.toMatch(/refresh/i);
-
-    stage = 'generating';
-    await act(() => vi.advanceTimersByTimeAsync(2000));
-    expect(await screen.findByText('Generating')).toBeInTheDocument();
-
-    stage = 'done';
-    await act(() => vi.advanceTimersByTimeAsync(2000));
-    expect(await screen.findByText(/listen to transcription/i)).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

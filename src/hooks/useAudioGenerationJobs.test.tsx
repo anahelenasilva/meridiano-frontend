@@ -10,6 +10,7 @@ import {
 } from "@/hooks/useApi";
 import type { Article, AudioJob } from "@/types";
 import { toast } from "@/utils/toast";
+import { jsonResponse } from "@/test/fetch-stub";
 import { useAudioGenerationJob, useAudioJobLookup } from "./useAudioGenerationJobs";
 
 vi.mock("@/utils/toast", () => ({
@@ -18,17 +19,6 @@ vi.mock("@/utils/toast", () => ({
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, status = 200) {
-  return {
-    ok: status < 400,
-    status,
-    statusText: status < 400 ? "OK" : "Conflict",
-    headers: new Headers({ "content-type": "application/json" }),
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const article: Article = {
   id: "art-1",

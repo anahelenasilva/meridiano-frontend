@@ -168,6 +168,8 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Tests of repo-root config, which Vitest's `src/**` include cannot reach, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs`.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
+- A test that stubs `fetch` imports `jsonResponse` and `installFetchRoutes` from `src/test/fetch-stub.ts` instead of writing its own. `jsonResponse(body, status)` builds the response; `installFetchRoutes(fetchMock, routes)` answers each request from a table keyed `"<METHOD> <url fragment>"`, first match wins, and answers anything unrouted with `{}`. Keep a `renderPage` helper in the test file when the page needs its own providers or routes.
+- A page test that needs the real hooks gets its own file. Vitest applies `vi.mock` per file, so `ArticleDetailPage.audio-flow.test.tsx` runs the real hooks against a stubbed `fetch` while `ArticleDetailPage.test.tsx` keeps its mocked hooks. Do not switch one file between mocked and real hooks with a flag that the mock factories read.
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the e2e `setup` project and the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes each caller's storage-state file. `E2E_FRESH_LOGIN=1 pnpm test:e2e` skips the cache. `e2e/login.spec.ts` is the one test of the login form.
 
@@ -188,6 +190,10 @@ pnpm test:e2e    # Playwright, starts the frontend and the backend
 | **Types generated from OpenAPI**        | `src/types/api.ts` comes from the backend spec, and CI catches drift.                                     |
 | **No client state library**             | Query cache, two contexts and the URL cover the state the app has.                                        |
 | **Dark theme via CSS class strategy**   | Tailwind's `dark:` variant on a `<html>` class, with `localStorage` and system preference for the choice. |
+
+### Runtime packages
+
+A PR may add a runtime package when the issue or spec asks for one, or when the package replaces code we wrote by hand and the PR body names what it replaces. If the issue or spec says not to add one, the PR adds none. If a package is then the only way to meet the issue, the PR says so in its body or in a PR comment, and Ana decides.
 
 ---
 

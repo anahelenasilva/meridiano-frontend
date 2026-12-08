@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Category, CategoryWithCount } from "@/types";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import { CategoryMultiSelect } from "./CategoryMultiSelect";
 
 // cmdk/Radix rely on APIs jsdom doesn't implement.
@@ -23,34 +24,16 @@ beforeEach(() => {
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
-
 const CATEGORIES: CategoryWithCount[] = [
   { id: "cat-1", name: "tech", color: "#3b82f6", channelCount: 2 },
   { id: "cat-2", name: "travel", color: "#10b981", channelCount: 0 },
 ];
 
-function installFetchRoutes(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
-  fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-    const method = (options.method || "GET").toUpperCase();
-    if (method === "GET" && url.includes("/api/youtube/categories")) {
-      return overrides.list?.() ?? Promise.resolve(jsonResponse(CATEGORIES));
-    }
-    if (method === "POST" && url.includes("/api/youtube/categories")) {
-      return (
-        overrides.create?.() ??
-        Promise.resolve(jsonResponse({ id: "cat-3", name: "AI", color: "#8b5cf6" }))
-      );
-    }
-    return Promise.resolve(jsonResponse({}));
+function stubCategoriesApi(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
+  installFetchRoutes(fetchMock, {
+    "GET /api/youtube/categories": () => overrides.list?.() ?? jsonResponse(CATEGORIES),
+    "POST /api/youtube/categories": () =>
+      overrides.create?.() ?? jsonResponse({ id: "cat-3", name: "AI", color: "#8b5cf6" }),
   });
 }
 
@@ -78,7 +61,7 @@ describe("CategoryMultiSelect", () => {
   });
 
   it("lists existing categories and selects one on click", async () => {
-    installFetchRoutes();
+    stubCategoriesApi();
     const { onChange } = renderMultiSelect();
     await openPicker();
 
@@ -89,7 +72,7 @@ describe("CategoryMultiSelect", () => {
   });
 
   it("excludes already-selected categories from the list", async () => {
-    installFetchRoutes();
+    stubCategoriesApi();
     renderMultiSelect([CATEGORIES[0]]);
     await openPicker();
 
@@ -108,7 +91,7 @@ describe("CategoryMultiSelect", () => {
   });
 
   it("offers an inline create option for a name with no match, and creates on select", async () => {
-    installFetchRoutes();
+    stubCategoriesApi();
     const { onChange } = renderMultiSelect();
     await openPicker();
 
@@ -129,7 +112,7 @@ describe("CategoryMultiSelect", () => {
   });
 
   it("does not offer a create option for a name that already exists", async () => {
-    installFetchRoutes();
+    stubCategoriesApi();
     renderMultiSelect();
     await openPicker();
 

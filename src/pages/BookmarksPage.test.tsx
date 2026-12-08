@@ -2,20 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import BookmarksPage from "./BookmarksPage";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: "OK",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 function bookmark(id: string) {
   return {
@@ -54,16 +45,10 @@ function bookmarksPage(page: number, total = 50) {
   };
 }
 
-function installFetchRoutes(bookmarksFor: (page: number) => unknown) {
-  fetchMock.mockImplementation((url: string) => {
-    if (url.includes("/api/bookmarks")) {
-      const page = Number(new URL(url).searchParams.get("page") ?? 1);
-      return Promise.resolve(jsonResponse(bookmarksFor(page)));
-    }
-    if (url.includes("/api/briefings")) {
-      return Promise.resolve(jsonResponse({ briefings: [], total: 0 }));
-    }
-    return Promise.resolve(jsonResponse({}));
+function stubBookmarksApi(bookmarksFor: (page: number) => unknown) {
+  installFetchRoutes(fetchMock, {
+    "/api/bookmarks": (url) => jsonResponse(bookmarksFor(Number(new URL(url).searchParams.get("page") ?? 1))),
+    "/api/briefings": () => jsonResponse({ briefings: [], total: 0 }),
   });
 }
 
@@ -92,7 +77,7 @@ describe("BookmarksPage", () => {
   });
 
   it("pages past the first 20 bookmarks", async () => {
-    installFetchRoutes((page) => bookmarksPage(page));
+    stubBookmarksApi((page) => bookmarksPage(page));
     renderPage();
     await waitFor(() => expect(screen.getByText("Article 1")).toBeInTheDocument());
 
@@ -103,7 +88,7 @@ describe("BookmarksPage", () => {
   });
 
   it("reads the page from the URL, so Back from an article returns to it", async () => {
-    installFetchRoutes((page) => bookmarksPage(page));
+    stubBookmarksApi((page) => bookmarksPage(page));
     renderPage("/bookmarks?page=2");
 
     await waitFor(() => expect(screen.getByText("Article 21")).toBeInTheDocument());
@@ -112,7 +97,7 @@ describe("BookmarksPage", () => {
   it("falls back to the last page when the current one has emptied", async () => {
     // 21 bookmarks, so page 2 holds one. Dropping to 20 leaves page 2 empty.
     let total = 21;
-    installFetchRoutes((page) => bookmarksPage(page, total));
+    stubBookmarksApi((page) => bookmarksPage(page, total));
     let search = "";
     renderPage("/bookmarks?page=2", (next) => {
       search = next;
@@ -129,7 +114,7 @@ describe("BookmarksPage", () => {
   });
 
   it("shows the Loader2 spinner while loading", () => {
-    installFetchRoutes((page) => bookmarksPage(page));
+    stubBookmarksApi((page) => bookmarksPage(page));
     const { container } = renderPage();
 
     expect(container.querySelector(".animate-spin.lucide-loader-circle")).not.toBeNull();
