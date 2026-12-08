@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useArticle, useBookmarkCheck, useRelatedArticles, useToggleBookmark } from "@/hooks/useApi";
 import { useArticleNeighbours } from "@/hooks/useArticleNeighbours";
 import { useAudioGeneration } from "@/hooks/useAudioGeneration";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import DOMPurify from "dompurify";
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Loader2, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -82,7 +82,7 @@ export default function ArticleDetail() {
     );
   }
 
-  const displayDate = article.published_date ? format(new Date(article.published_date), "MMM d, yyyy") : "";
+  const displayDate = formatMeridiano(article.published_date, "MMM d, yyyy");
 
   return (
     <div className="flex gap-8">

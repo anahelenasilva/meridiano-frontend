@@ -10,7 +10,7 @@ import {
   Calendar,
   PenLine,
 } from "lucide-react";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
@@ -116,9 +116,7 @@ export default function BriefingsPage() {
                   )}
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Calendar className="h-3.5 w-3.5" />
-                    {b.generated_at
-                      ? format(new Date(b.generated_at), "MMM d, yyyy • h:mm a")
-                      : ""}
+                    {formatMeridiano(b.generated_at, "MMM d, yyyy • h:mm a")}
                   </span>
                 </div>
                 <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/15">

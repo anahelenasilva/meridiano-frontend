@@ -1,5 +1,5 @@
 import type { Briefing } from "@/types";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 
 export function getBriefingCustomTitle(briefing: Briefing): string | null {
   const customTitle = briefing.customTitle ?? briefing.custom_title;
@@ -11,9 +11,7 @@ export function isCustomBriefing(briefing: Briefing): boolean {
 }
 
 export function getDefaultBriefingTitle(briefing: Briefing): string {
-  const generatedAt = briefing.generated_at
-    ? format(new Date(briefing.generated_at), "MMM d, yyyy")
-    : "Unknown date";
+  const generatedAt = formatMeridiano(briefing.generated_at, "MMM d, yyyy") || "Unknown date";
 
   return `Briefing — ${briefing.feed_profile} — ${generatedAt}`;
 }

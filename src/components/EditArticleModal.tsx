@@ -20,7 +20,7 @@ import {
 import { useArticles, useProfiles, useUpdateArticle } from "@/hooks/useApi";
 import type { Article, UpdateArticlePayload } from "@/types";
 import { getErrorMessage } from "@/utils/api-error";
-import { meridianoDayString } from "@/utils/meridiano-day";
+import { formatMeridiano, meridianoDayString } from "@/utils/meridiano-day";
 import { toast } from "@/utils/toast";
 import { Loader2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -29,21 +29,6 @@ interface EditArticleModalProps {
   article: Article;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-/**
- * Reduce an ISO / date string to the `yyyy-MM-dd` a date input expects, reading
- * an instant as the Meridiano Day it falls on so the field agrees with the
- * ceiling below and with the day the API resolved. A value that is already a
- * bare `yyyy-MM-dd` is already that day and passes straight through: parsing it
- * would read it as UTC midnight, which is the day before in Sao Paulo.
- */
-function toDateInputValue(value: string | undefined): string {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return meridianoDayString(parsed);
 }
 
 function sameSet(a: string[], b: string[]): boolean {
@@ -57,7 +42,7 @@ export default function EditArticleModal({
   open,
   onOpenChange,
 }: EditArticleModalProps) {
-  const originalDate = toDateInputValue(article.published_date);
+  const originalDate = formatMeridiano(article.published_date, "yyyy-MM-dd");
   const originalCategories = article.categories ?? [];
 
   // The form seeds once per mount, so the caller mounts this modal only while it is open.
@@ -105,15 +90,14 @@ export default function EditArticleModal({
 
   // Only the fields whose values differ from the loaded Article are sent.
   const patch = useMemo(() => {
-    const originalDateValue = toDateInputValue(article.published_date);
     const next: UpdateArticlePayload = {};
     if (trimmedTitle !== article.title) next.title = trimmedTitle;
-    if (publishedDate !== originalDateValue) next.publishedDate = publishedDate;
+    if (publishedDate !== originalDate) next.publishedDate = publishedDate;
     if (trimmedSource !== article.feed_source) next.feedSource = trimmedSource;
     if (feedProfile !== article.feed_profile) next.feedProfile = feedProfile;
     if (!sameSet(categories, article.categories ?? [])) next.categories = categories;
     return next;
-  }, [article, trimmedTitle, publishedDate, trimmedSource, feedProfile, categories]);
+  }, [article, originalDate, trimmedTitle, publishedDate, trimmedSource, feedProfile, categories]);
 
   const hasChanges = Object.keys(patch).length > 0;
 

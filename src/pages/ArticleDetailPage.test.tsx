@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { pinZone } from '@/test/pin-zone';
 import type { Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
 
@@ -47,6 +48,8 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: vi.fn() }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
+  useProfiles: () => ({ data: ['default'] }),
+  useUpdateArticle: () => ({ mutate: vi.fn(), isPending: false }),
   };
 });
 
@@ -308,5 +311,28 @@ describe('ArticleDetailPage "More in <category>"', () => {
     expect(screen.queryByRole('heading', { name: /more in/i })).toBeNull();
     const requests = fetchMock.mock.calls.map(([url]) => new URL(String(url), 'http://localhost'));
     expect(requests.some((u) => u.searchParams.has('category'))).toBe(false);
+  });
+});
+
+describe('ArticleDetailPage date', () => {
+  // Lisbon reads 2026-10-26T01:00:00Z as Oct 26; Sao Paulo reads it as 22:00 on Oct 25.
+  pinZone('Europe/Lisbon');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockArticleData = {
+      article: { ...articleFixture('art-1'), published_date: '2026-10-26T01:00:00Z' },
+    };
+  });
+
+  it('shows the Meridiano Day on the page and in the Edit Article form', () => {
+    renderWithProviders();
+
+    expect(screen.getByText('Oct 25, 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Oct 26, 2026')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+
+    expect(screen.getByLabelText('Published date')).toHaveValue('2026-10-25');
   });
 });
