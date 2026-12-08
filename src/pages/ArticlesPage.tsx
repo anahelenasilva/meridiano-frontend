@@ -13,8 +13,8 @@ import {
   useBriefings,
   useToggleBookmark,
 } from "@/hooks/useApi";
-import { articleListSearch, useArticleFilters } from "@/hooks/useArticleFilters";
-import type { ArchiveScope, Article } from "@/types";
+import { articleListSearch, type ListScope, useArticleFilters } from "@/hooks/useArticleFilters";
+import type { Article } from "@/types";
 import { audioJobKey, buildAudioJobMap, getAudioBadgeState } from "@/utils/audio-badge";
 import { Archive, FileText, Loader2, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -23,14 +23,14 @@ import { Link } from "react-router";
 interface ArticlesPageProps {
   // The Archive view is this same page with a different scope. Reusing it means
   // the archive gets search, filters, presets and pagination for free.
-  archiveScope?: Extract<ArchiveScope, "active" | "archived">;
+  archiveScope?: ListScope;
 }
 
 export default function ArticlesPage({ archiveScope = "active" }: ArticlesPageProps) {
   const isArchiveView = archiveScope === "archived";
   const { filters, query, page, setPage } = useArticleFilters();
   // Each card's detail URL carries this list, so the detail page's rail walks it.
-  const listContext = articleListSearch(filters, page, isArchiveView);
+  const listSearch = articleListSearch(filters, page, archiveScope);
   const [showAddModal, setShowAddModal] = useState(false);
 
   const { data, isLoading, error } = useArticles({
@@ -132,7 +132,7 @@ export default function ArticlesPage({ archiveScope = "active" }: ArticlesPagePr
               <ArticleCard
                 key={article.id}
                 article={article}
-                listContext={listContext}
+                listSearch={listSearch}
                 onToggleBookmark={() => handleToggleBookmark(article)}
                 isBookmarked={article.is_bookmarked}
                 audioState={getAudioBadgeState(

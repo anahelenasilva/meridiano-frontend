@@ -1,5 +1,5 @@
 import type { Article } from "@/types";
-import { articleHref } from "@/hooks/useArticleFilters";
+import { articleHref } from "@/utils/article-href";
 import ArchiveButton from "@/components/ArchiveButton";
 import { AudioBadge } from "@/components/AudioBadge";
 import { CustomPromptBadge } from "@/components/CustomPromptBadge";
@@ -16,10 +16,10 @@ interface ArticleCardProps {
   variant?: "feed" | "compact";
   audioState?: AudioBadgeState;
   /**
-   * The list context the detail URL carries, so its prev/next rail walks the
+   * The list context's query string the detail URL carries, so its prev/next rail walks the
    * list the card sits in. Only the Articles list and the Archive pass one.
    */
-  listContext?: URLSearchParams;
+  listSearch?: string;
 }
 
 export default function ArticleCard({
@@ -28,9 +28,9 @@ export default function ArticleCard({
   isBookmarked,
   variant = "feed",
   audioState = "none",
-  listContext,
+  listSearch,
 }: ArticleCardProps) {
-  const href = articleHref(article.id, listContext ?? new URLSearchParams());
+  const href = articleHref(article.id, listSearch);
   const displayDate = article.published_date
     ? format(new Date(article.published_date), "MMM d, yyyy")
     : "";

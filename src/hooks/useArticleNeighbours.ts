@@ -1,11 +1,7 @@
 import { useArticles } from "@/hooks/useApi";
-import {
-  ARCHIVE_SCOPE_PARAM,
-  articleHref,
-  articleListSearch,
-  useArticleFilters,
-} from "@/hooks/useArticleFilters";
+import { articleListSearch, readListScope, useArticleFilters } from "@/hooks/useArticleFilters";
 import type { Article } from "@/types";
+import { articleHref } from "@/utils/article-href";
 import { useSearchParams } from "react-router";
 
 export interface ArticleNeighbour {
@@ -34,8 +30,9 @@ export interface ArticleNeighbours {
 export function useArticleNeighbours(id: string | undefined): ArticleNeighbours {
   const { filters, query, page } = useArticleFilters();
   const [params] = useSearchParams();
-  const archived = params.get(ARCHIVE_SCOPE_PARAM) === "archived";
-  const listQuery = { ...query, archiveScope: archived ? ("archived" as const) : undefined };
+  const scope = readListScope(params);
+  // The same params as the list page's request, so its cached page is a hit.
+  const listQuery = { ...query, archiveScope: scope === "archived" ? scope : undefined };
 
   const { data: current } = useArticles(listQuery);
   const articles = current?.articles ?? [];
@@ -51,7 +48,7 @@ export function useArticleNeighbours(id: string | undefined): ArticleNeighbours 
 
   const neighbour = (article: Article | undefined, onPage: number): ArticleNeighbour | null =>
     article
-      ? { article, href: articleHref(article.id, articleListSearch(filters, onPage, archived)) }
+      ? { article, href: articleHref(article.id, articleListSearch(filters, onPage, scope)) }
       : null;
 
   if (!isOnPage) return { prev: null, next: null };
