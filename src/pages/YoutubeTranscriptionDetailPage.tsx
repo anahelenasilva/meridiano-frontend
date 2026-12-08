@@ -7,7 +7,7 @@ import { YoutubeThumbnail } from "@/components/YoutubeThumbnail";
 import { useTranscription } from "@/hooks/useApi";
 import { useAudioGeneration } from "@/hooks/useAudioGeneration";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { Loader2 } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import { Link, useParams } from "react-router";
@@ -46,7 +46,7 @@ export default function YoutubeTranscriptionDetailPage() {
     );
   }
 
-  const displayDate = video.postedAt ? format(new Date(video.postedAt), "MMM d, yyyy") : "";
+  const displayDate = formatMeridiano(video.postedAt, "MMM d, yyyy");
 
   return (
     <div>

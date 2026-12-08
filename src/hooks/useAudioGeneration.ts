@@ -1,6 +1,7 @@
 'use client';
 
 import { MESSAGES } from '@/constants/messages';
+import { articleKeys } from '@/hooks/articleCache';
 import {
   generateArticleAudio,
   generateTranscriptionAudio,
@@ -51,7 +52,7 @@ export function useAudioGeneration({
       queryClient.invalidateQueries({
         queryKey:
           sourceType === 'article'
-            ? ['article', sourceId]
+            ? articleKeys.detail(sourceId)
             : ['youtube-transcription', sourceId],
       });
     } catch (err) {

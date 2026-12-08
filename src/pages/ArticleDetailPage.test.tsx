@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { pinZone } from '@/test/pin-zone';
 import type { Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
 
@@ -37,6 +38,8 @@ vi.mock('@/hooks/useApi', () => ({
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: mockAppend }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
+  useProfiles: () => ({ data: ['default'] }),
+  useUpdateArticle: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/hooks/useAudioGeneration', () => ({
@@ -275,5 +278,29 @@ describe('ArticleDetailPage Save to note', () => {
       content: '**Q:** Why?\n\nBecause.',
     });
     expect(screen.getByPlaceholderText(/add a private note/i)).toHaveValue('my line\n\n**Q:** Why?\n\nBecause.');
+  });
+});
+
+describe('ArticleDetailPage date', () => {
+  // Lisbon reads 2026-10-26T01:00:00Z as Oct 26; Sao Paulo reads it as 22:00 on Oct 25.
+  pinZone('Europe/Lisbon');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockWindow = [];
+    mockArticleData = {
+      article: { ...articleFixture('art-1'), published_date: '2026-10-26T01:00:00Z' },
+    };
+  });
+
+  it('shows the Meridiano Day on the page and in the Edit Article form', () => {
+    renderWithProviders();
+
+    expect(screen.getByText('Oct 25, 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Oct 26, 2026')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+
+    expect(screen.getByLabelText('Published date')).toHaveValue('2026-10-25');
   });
 });

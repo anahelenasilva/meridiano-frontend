@@ -9,7 +9,7 @@ import { claudeAgent } from '../shared/common';
 // workflow steps after this one do, where you can read them.
 await sandcastle.run({
   name: 'implement',
-  agent: claudeAgent('claude-opus-5-5'),
+  agent: claudeAgent('claude-opus-5-5', 'medium'),
   sandbox: noSandbox(),
   logging: { type: 'stdout' },
   promptFile: path.join(import.meta.dirname, 'prompt.md'),

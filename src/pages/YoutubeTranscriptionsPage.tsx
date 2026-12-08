@@ -13,7 +13,7 @@ import { useAudioJobs, useTranscriptions } from "@/hooks/useApi";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import type { Category, YouTubeTranscription } from "@/types";
 import { audioJobKey, buildAudioJobMap, getAudioBadgeState, type AudioBadgeState } from "@/utils/audio-badge";
-import { format } from "date-fns";
+import { formatMeridiano } from "@/utils/meridiano-day";
 import { ChevronDown, Loader2, Pencil, Plus, Tv } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -177,7 +177,7 @@ function TranscriptionRow({ video, audioState }: TranscriptionRowProps) {
           <AudioBadge state={audioState} />
         </div>
         <p className="text-xs text-muted-foreground">
-          {video.postedAt ? format(new Date(video.postedAt), "MMM d, yyyy") : ""}
+          {formatMeridiano(video.postedAt, "MMM d, yyyy")}
         </p>
         <NoteEditor draft={noteDraft} mode="collapsed" />
       </div>
