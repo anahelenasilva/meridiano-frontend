@@ -262,59 +262,13 @@ describe('ArticleDetailPage prev/next rail', () => {
     };
   }
 
-  it('steps down to the next Article of the filtered category', async () => {
+  // Which Articles are neighbours is covered in useArticleNeighbours.test.tsx;
+  // this only checks that the chevrons render the hook's answer.
+  it("links each chevron to the neighbour's URL, list context included", async () => {
     openAt('/articles/art-5?category=Tech');
-    const { next } = await railLinks();
+    const { prev, next } = await railLinks();
+    expect(prev).toHaveAttribute('href', '/articles/art-3?category=Tech');
     expect(next).toHaveAttribute('href', '/articles/art-7?category=Tech');
-  });
-
-  it('steps down in oldest-first order when the list sorted ascending', async () => {
-    openAt('/articles/art-30?direction=asc');
-    const { next } = await railLinks();
-    expect(next).toHaveAttribute('href', '/articles/art-29?direction=asc');
-  });
-
-  it('opens the first Article of page 3 from the last Article of page 2', async () => {
-    openAt('/articles/art-40?page=2');
-    expect(await screen.findByRole('link', { name: 'Next article' })).toHaveAttribute(
-      'href',
-      '/articles/art-41?page=3',
-    );
-  });
-
-  it('opens the last Article of page 1 from the first Article of page 2', async () => {
-    openAt('/articles/art-21?page=2');
-    expect(await screen.findByRole('link', { name: 'Previous article' })).toHaveAttribute(
-      'href',
-      '/articles/art-20',
-    );
-  });
-
-  it('walks archived Articles when opened from the Archive', async () => {
-    openAt('/articles/arc-2?scope=archived');
-    const { prev, next } = await railLinks();
-    expect(prev).toHaveAttribute('href', '/articles/arc-1?scope=archived');
-    expect(next).toHaveAttribute('href', '/articles/arc-3?scope=archived');
-  });
-
-  it('walks the default list for a bare URL of one of the newest Articles', async () => {
-    openAt('/articles/art-2');
-    const { prev, next } = await railLinks();
-    expect(prev).toHaveAttribute('href', '/articles/art-1');
-    expect(next).toHaveAttribute('href', '/articles/art-3');
-  });
-
-  it('keeps the same chevron targets after a reload', async () => {
-    const url = '/articles/art-9?category=Tech&page=1';
-    const first = openAt(url);
-    const before = await railLinks();
-    const targets = [before.prev?.getAttribute('href'), before.next?.getAttribute('href')];
-    first.unmount();
-
-    openAt(url);
-    const after = await railLinks();
-    expect([after.prev?.getAttribute('href'), after.next?.getAttribute('href')]).toEqual(targets);
-    expect(targets).toEqual(['/articles/art-7?category=Tech', '/articles/art-11?category=Tech']);
   });
 
   it('disables both chevrons when the Article is not on the page its context names', async () => {
