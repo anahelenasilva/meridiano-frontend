@@ -37,12 +37,15 @@ function tokenExpiry(token) {
   return new Date(payload.exp * 1000);
 }
 
-// .env.test is gitignored, so worktrees lack it; read the main checkout's copy.
-function mainCheckoutEnvPath() {
+/**
+ * The main checkout's folder, also when called from a worktree. Used to find what a
+ * worktree lacks: the gitignored .env.test and the sibling backend repo.
+ */
+export function mainCheckoutDir() {
   const gitDir = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
     encoding: "utf8",
   }).trim();
-  return join(dirname(gitDir), ".env.test");
+  return dirname(gitDir);
 }
 
 function parseEnvFile(envPath) {
@@ -64,7 +67,7 @@ export function readTestCredentials(envPath) {
   let password = process.env.E2E_PASSWORD;
   let path = envPath;
   if (!email || !password) {
-    path ??= mainCheckoutEnvPath();
+    path ??= join(mainCheckoutDir(), ".env.test");
     const fileEnv = parseEnvFile(path);
     email ||= fileEnv.E2E_USERNAME;
     password ||= fileEnv.E2E_PASSWORD;
