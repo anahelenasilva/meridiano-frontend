@@ -26,15 +26,20 @@ export const writeJson = (filename: string, value: unknown): void => {
 export type ClaudeModel = 'claude-opus-5-5' | 'claude-sonnet-5-5';
 
 // The one agent every factory workflow runs, called with the model its step
-// needs. It authenticates with a Claude subscription. To bill the API
+// needs. A step that passes no effort gets Claude Code's default for the
+// model. It authenticates with a Claude subscription. To bill the API
 // instead, pass ANTHROPIC_API_KEY here and in the workflow's env in place of
 // CLAUDE_CODE_OAUTH_TOKEN.
 //
 // Sandcastle runs every agent with its permission checks skipped, so it can
 // use any tool. Claude Code also accepts `permissionMode: "auto"` here for
 // AI-mediated approvals instead (Claude only; other agents don't offer it).
-export const claudeAgent = (model: ClaudeModel) =>
+export const claudeAgent = (
+  model: ClaudeModel,
+  effort?: sandcastle.ClaudeCodeOptions['effort'],
+) =>
   sandcastle.claudeCode(model, {
+    effort,
     env: {
       CLAUDE_CODE_OAUTH_TOKEN: required('CLAUDE_CODE_OAUTH_TOKEN'),
     },
