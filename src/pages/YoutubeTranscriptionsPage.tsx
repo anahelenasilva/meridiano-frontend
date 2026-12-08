@@ -9,10 +9,11 @@ import { NoteEditor } from "@/components/NoteEditor";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useAudioJobs, useTranscriptions } from "@/hooks/useApi";
+import { useTranscriptions } from "@/hooks/useApi";
+import { useAudioJobLookup } from "@/hooks/useAudioGenerationJobs";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import type { Category, YouTubeTranscription } from "@/types";
-import { audioJobKey, buildAudioJobMap, getAudioBadgeState, type AudioBadgeState } from "@/utils/audio-badge";
+import { getAudioBadgeState, type AudioBadgeState } from "@/utils/audio-badge";
 import { formatMeridiano } from "@/utils/meridiano-day";
 import { ChevronDown, Loader2, Pencil, Plus, Tv } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -26,13 +27,8 @@ export default function YoutubeTranscriptionsPage() {
     categories: Category[];
   } | null>(null);
   const { data, isLoading } = useTranscriptions();
-  const { data: audioJobsData } = useAudioJobs();
-  const videos = data?.transcriptions ?? [];
-
-  const audioJobsBySource = useMemo(
-    () => buildAudioJobMap(audioJobsData?.jobs),
-    [audioJobsData],
-  );
+  const findAudioJob = useAudioJobLookup();
+  const videos = useMemo(() => data?.transcriptions ?? [], [data]);
 
   const categoriesByChannelId = useMemo(() => {
     const map = new Map<string, Category[]>();
@@ -134,7 +130,7 @@ export default function YoutubeTranscriptionsPage() {
                       video={v}
                       audioState={getAudioBadgeState(
                         v.has_audio,
-                        audioJobsBySource.get(audioJobKey("transcription", v.id)),
+                        findAudioJob("transcription", v.id),
                       )}
                     />
                   ))}

@@ -5,7 +5,7 @@ import { NoteEditor } from "@/components/NoteEditor";
 import { AskPanel } from "@/components/AskPanel";
 import { YoutubeThumbnail } from "@/components/YoutubeThumbnail";
 import { useTranscription } from "@/hooks/useApi";
-import { useAudioGeneration } from "@/hooks/useAudioGeneration";
+import { useAudioGenerationJob } from "@/hooks/useAudioGenerationJobs";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import { formatMeridiano } from "@/utils/meridiano-day";
 import { Loader2 } from "lucide-react";
@@ -20,7 +20,7 @@ export default function YoutubeTranscriptionDetailPage() {
     sourceId: id ?? "",
     note: data?.transcription?.note,
   });
-  const { generateAudio, isGenerating } = useAudioGeneration({
+  const { job: audioJob, generate: generateAudio, isRequesting } = useAudioGenerationJob({
     sourceType: "transcription",
     sourceId: id,
   });
@@ -78,8 +78,9 @@ export default function YoutubeTranscriptionDetailPage() {
 
       <AudioSection
         audio={data?.audio}
+        job={audioJob}
         onGenerate={generateAudio}
-        isGenerating={isGenerating}
+        isRequesting={isRequesting}
         sectionLabel="Listen to transcription"
       />
 

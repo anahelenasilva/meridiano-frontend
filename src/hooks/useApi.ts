@@ -17,7 +17,6 @@ import {
   dismissTranscriptionJob,
   fetchArticle,
   fetchArticles,
-  fetchAudioJobs,
   fetchAudioLibrary,
   fetchBookmarks,
   fetchBriefing,
@@ -46,7 +45,6 @@ import type {
   ArticlesQueryParams,
   ArticlesResponse,
   AskModel,
-  AudioJobsResponse,
   AudioLibraryResponse,
   BookmarksResponse,
   Briefing,
@@ -62,6 +60,7 @@ import { MESSAGES } from "@/constants/messages";
 import { articleKeys, writeArticleToCaches } from "@/hooks/articleCache";
 import { getErrorMessage } from "@/utils/api-error";
 import { toast } from "@/utils/toast";
+import { notifyAudioQueued } from "@/hooks/useAudioGenerationJobs";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 type UseQueryResult<T> = ReturnType<typeof useQuery<T, Error>>;
@@ -214,8 +213,9 @@ export function useCreateArticleByLink() {
       customPrompt?: string;
       generateAudio?: boolean;
     }) => createArticleByLink(url, feedProfile, customPrompt, generateAudio),
-    onSuccess: () => {
+    onSuccess: (_data, { generateAudio }) => {
       queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
+      if (generateAudio) notifyAudioQueued(queryClient);
     },
   });
 }
@@ -235,8 +235,9 @@ export function useUploadArticleMarkdown() {
       customPrompt?: string;
       generateAudio?: boolean;
     }) => uploadArticleMarkdown(file, feedProfile, customPrompt, generateAudio),
-    onSuccess: () => {
+    onSuccess: (_data, { generateAudio }) => {
       queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
+      if (generateAudio) notifyAudioQueued(queryClient);
     },
   });
 }
@@ -257,14 +258,6 @@ export function useAudioLibrary({
   return useQuery<AudioLibraryResponse, Error>({
     queryKey: ["audio-library", page, perPage],
     queryFn: () => fetchAudioLibrary(page, perPage),
-  });
-}
-
-export function useAudioJobs(): UseQueryResult<AudioJobsResponse> {
-  return useQuery<AudioJobsResponse, Error>({
-    queryKey: ["audio-jobs"],
-    queryFn: fetchAudioJobs,
-    refetchInterval: (query) => (query.state.data?.jobs.length ? 2000 : false),
   });
 }
 
@@ -459,9 +452,10 @@ export function useAddTranscriptions() {
       customPrompt?: string;
       generateAudio?: boolean;
     }) => createTranscriptions(urls, channelId, customPrompt, generateAudio),
-    onSuccess: () => {
+    onSuccess: (_data, { generateAudio }) => {
       queryClient.invalidateQueries({ queryKey: ["youtube-transcriptions"] });
       queryClient.invalidateQueries({ queryKey: ["transcription-jobs-failed"] });
+      if (generateAudio) notifyAudioQueued(queryClient);
     },
   });
 }

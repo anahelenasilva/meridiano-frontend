@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioJobKey, buildAudioJobMap, getAudioBadgeState } from "./audio-badge";
+import { audioJobKey, buildAudioJobMap, getAudioBadgeState, isJobInFlight } from "./audio-badge";
 import type { AudioJob } from "@/types";
 
 describe("audioJobKey", () => {
@@ -44,5 +44,27 @@ describe("buildAudioJobMap", () => {
 
   it("returns an empty map for undefined input", () => {
     expect(buildAudioJobMap(undefined).size).toBe(0);
+  });
+});
+
+describe("buildAudioJobMap with two jobs for one source", () => {
+  const failed: AudioJob = { source_type: "article", source_id: "a1", state: "failed", error: "boom" };
+  const queued: AudioJob = { source_type: "article", source_id: "a1", state: "queued", error: null };
+
+  it("keeps the in-flight job when the failed one comes after it", () => {
+    expect(buildAudioJobMap([queued, failed]).get("article:a1")).toEqual(queued);
+  });
+
+  it("keeps the in-flight job when the failed one comes before it", () => {
+    expect(buildAudioJobMap([failed, queued]).get("article:a1")).toEqual(queued);
+  });
+});
+
+describe("isJobInFlight", () => {
+  it("is true for queued and generating, false for failed", () => {
+    const base = { source_type: "article" as const, source_id: "a1", error: null };
+    expect(isJobInFlight({ ...base, state: "queued" })).toBe(true);
+    expect(isJobInFlight({ ...base, state: "generating" })).toBe(true);
+    expect(isJobInFlight({ ...base, state: "failed", error: "boom" })).toBe(false);
   });
 });

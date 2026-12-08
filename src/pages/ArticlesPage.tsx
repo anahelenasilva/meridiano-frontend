@@ -9,15 +9,15 @@ import PageNav from "@/components/PageNav";
 import { Button } from "@/components/ui/button";
 import {
   useArticles,
-  useAudioJobs,
   useBriefings,
   useToggleBookmark,
 } from "@/hooks/useApi";
 import { useArticleFilters } from "@/hooks/useArticleFilters";
 import type { ArchiveScope, Article } from "@/types";
-import { audioJobKey, buildAudioJobMap, getAudioBadgeState } from "@/utils/audio-badge";
+import { useAudioJobLookup } from "@/hooks/useAudioGenerationJobs";
+import { getAudioBadgeState } from "@/utils/audio-badge";
 import { Archive, FileText, Loader2, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 interface ArticlesPageProps {
@@ -38,12 +38,7 @@ export default function ArticlesPage({ archiveScope = "active" }: ArticlesPagePr
 
   const { data: briefingsData } = useBriefings();
   const { add, remove } = useToggleBookmark();
-  const { data: audioJobsData } = useAudioJobs();
-
-  const audioJobsBySource = useMemo(
-    () => buildAudioJobMap(audioJobsData?.jobs),
-    [audioJobsData],
-  );
+  const findAudioJob = useAudioJobLookup();
 
   const articles = data?.articles ?? [];
   const total = data?.pagination?.total_articles ?? 0;
@@ -134,7 +129,7 @@ export default function ArticlesPage({ archiveScope = "active" }: ArticlesPagePr
                 isBookmarked={article.is_bookmarked}
                 audioState={getAudioBadgeState(
                   article.has_audio,
-                  audioJobsBySource.get(audioJobKey("article", article.id)),
+                  findAudioJob("article", article.id),
                 )}
               />
             ))}

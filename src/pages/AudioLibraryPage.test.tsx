@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pinZone } from "@/test/pin-zone";
@@ -60,6 +60,9 @@ function audioLibraryResponse(overrides: Partial<{
 
 function installFetchRoutes(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
   fetchMock.mockImplementation((url: string) => {
+    if (url.includes("/api/audio/jobs")) {
+      return overrides.jobs?.() ?? Promise.resolve(jsonResponse({ jobs: [] }));
+    }
     if (url.includes("/api/audio")) {
       return overrides.list?.() ?? Promise.resolve(jsonResponse(audioLibraryResponse()));
     }
@@ -203,5 +206,50 @@ describe("AudioLibraryPage", () => {
       expect(await screen.findByText("Oct 25, 2026")).toBeInTheDocument();
       expect(screen.queryByText("Oct 26, 2026")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("AudioLibraryPage follows Audio Generation Jobs", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it("lists a new Audio Summary once its job finishes, with no reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let finished = false;
+      const base = audioLibraryResponse();
+      const newItem = {
+        ...(base.audios[0] as Record<string, unknown>),
+        audio_id: "audio-3",
+        source_id: "art-3",
+        title: "A Fresh Article",
+      };
+      installFetchRoutes({
+        jobs: () =>
+          Promise.resolve(
+            jsonResponse({
+              jobs: finished
+                ? []
+                : [{ source_type: "article", source_id: "art-3", state: "generating", error: null }],
+            }),
+          ),
+        list: () =>
+          Promise.resolve(
+            jsonResponse(finished ? { ...base, audios: [newItem, ...base.audios] } : base),
+          ),
+      });
+      renderPage();
+
+      await waitFor(() => expect(screen.getByText("An Article")).toBeInTheDocument());
+      expect(screen.queryByText("A Fresh Article")).not.toBeInTheDocument();
+
+      finished = true;
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+
+      expect(await screen.findByText("A Fresh Article")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
