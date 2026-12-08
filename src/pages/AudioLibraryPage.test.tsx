@@ -166,6 +166,22 @@ describe("AudioLibraryPage", () => {
     );
   });
 
+  it("leaves out the date when published_at cannot be read", async () => {
+    const [first, second] = audioLibraryResponse().audios as Record<string, unknown>[];
+    installFetchRoutes({
+      list: () =>
+        Promise.resolve(
+          jsonResponse(audioLibraryResponse({ audios: [{ ...first, published_at: "not a date" }, second] })),
+        ),
+    });
+    renderPage();
+
+    const title = await screen.findByText(String(first.title));
+    const row = title.parentElement as HTMLElement;
+    expect(row.querySelectorAll("span")).toHaveLength(1);
+    expect(screen.queryByText(/Invalid/)).not.toBeInTheDocument();
+  });
+
   describe("under a zone where the browser day and the Meridiano Day differ", () => {
     // Lisbon reads 01:00 UTC on Oct 26 as Oct 26; Sao Paulo reads it as Oct 25.
     pinZone("Europe/Lisbon");
