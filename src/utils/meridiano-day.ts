@@ -11,26 +11,6 @@ import { format } from "date-fns";
 const MERIDIANO_ZONE = "America/Sao_Paulo";
 const inMeridianoZone = tz(MERIDIANO_ZONE);
 
-const wallClockFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: MERIDIANO_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-type WallClockPart = "year" | "month" | "day";
-
-/** The Sao Paulo calendar fields `instant` falls on, each already zero padded. */
-function wallClockParts(instant: Date): Record<WallClockPart, string> {
-  const parts = wallClockFormat.formatToParts(instant);
-  const part = (type: WallClockPart) => parts.find((p) => p.type === type)?.value ?? "";
-  return {
-    year: part("year"),
-    month: part("month"),
-    day: part("day"),
-  };
-}
-
 /** Noon on the given calendar day as a local `Date`, clear of any local DST jump. */
 function localNoon(year: number, month: number, day: number): Date {
   return new Date(year, month - 1, day, 12);
@@ -42,8 +22,8 @@ function localNoon(year: number, month: number, day: number): Date {
  * own getters, and noon keeps them clear of any local DST jump.
  */
 export function meridianoDay(instant: Date): Date {
-  const { year, month, day } = wallClockParts(instant);
-  return localNoon(Number(year), Number(month), Number(day));
+  const saoPaulo = inMeridianoZone(instant);
+  return localNoon(saoPaulo.getFullYear(), saoPaulo.getMonth() + 1, saoPaulo.getDate());
 }
 
 /**
@@ -51,8 +31,7 @@ export function meridianoDay(instant: Date): Date {
  * the API both take.
  */
 export function meridianoDayString(instant: Date): string {
-  const { year, month, day } = wallClockParts(instant);
-  return `${year}-${month}-${day}`;
+  return format(instant, "yyyy-MM-dd", { in: inMeridianoZone });
 }
 
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
