@@ -40,7 +40,7 @@ Server data moves through three layers:
 2. **Query hooks** (`src/hooks/useApi.ts`) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation.
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
-Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGeneration` are the two other callers of the wrapper.
+Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGenerationJobs` (Audio Generation Job tracking: the jobs query, its polling rule and what refreshes when a job finishes) are the two other callers of the wrapper.
 
 `pnpm lint:boundaries` checks these rules with dependency-cruiser. It fails on an import cycle, on app code outside `src/hooks/`, `src/services/` and `AuthContext` importing `src/services/`, on a page imported from anywhere but `App.tsx`, on a UI primitive importing app code, on helpers, types, services or hooks importing components or pages, and on app code importing a test file. `.dependency-cruiser.cjs` lists each rule and what to do instead.
 

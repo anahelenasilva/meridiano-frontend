@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ArticlesPage from "./ArticlesPage";
@@ -236,6 +236,134 @@ describe("ArticlesPage audio badge", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("ArticlesPage follows Audio Generation Jobs without a reload", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it.each([
+    ["/articles", "active" as const],
+    ["/archive", "archived" as const],
+  ])("moves a row's badge on %s from Queued to Generating to Audio", async (url, scope) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let stage: "queued" | "generating" | "done" = "queued";
+      installFetchRoutes({
+        list: () =>
+          Promise.resolve(jsonResponse(articlesResponse([article({ has_audio: stage === "done" })]))),
+        audioJobs: () =>
+          Promise.resolve(
+            jsonResponse({
+              jobs:
+                stage === "done"
+                  ? []
+                  : [{ source_type: "article", source_id: "art-1", state: stage, error: null }],
+            }),
+          ),
+      });
+      renderPage(scope, url);
+
+      expect(await screen.findByText("Queued")).toBeInTheDocument();
+
+      stage = "generating";
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await screen.findByText("Generating")).toBeInTheDocument();
+
+      stage = "done";
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await screen.findByText("Audio")).toBeInTheDocument();
+      expect(screen.queryByText("Generating")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  /**
+   * A fake backend for the Add Article flow: once the article is added, the
+   * list holds it and the jobs list holds its queued Audio Generation Job.
+   */
+  function installAddRoutes() {
+    let added = false;
+    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
+      const method = (options.method || "GET").toUpperCase();
+      if (method === "POST" && url.endsWith("/api/articles")) {
+        added = true;
+        return Promise.resolve(jsonResponse({ id: "art-2" }));
+      }
+      if (method === "POST" && url.includes("/api/articles/upload-url")) {
+        return Promise.resolve(jsonResponse({ url: "https://s3.example.com/upload", fields: { key: "k1" } }));
+      }
+      if (method === "POST" && url.startsWith("https://s3.example.com")) {
+        return Promise.resolve(jsonResponse({}));
+      }
+      if (method === "POST" && url.includes("/api/articles/markdown")) {
+        added = true;
+        return Promise.resolve(jsonResponse({ jobId: "j1", message: "queued" }));
+      }
+      if (method === "GET" && url.includes("/api/articles")) {
+        const rows = [article()];
+        if (added) rows.unshift(article({ id: "art-2", title: "Added Article" }));
+        return Promise.resolve(jsonResponse(articlesResponse(rows)));
+      }
+      if (method === "GET" && url.includes("/api/profiles")) {
+        return Promise.resolve(jsonResponse(["technology"]));
+      }
+      if (method === "GET" && url.includes("/api/briefings")) {
+        return Promise.resolve(jsonResponse({ briefings: [], total: 0 }));
+      }
+      if (method === "GET" && url.includes("/api/audio/jobs")) {
+        return Promise.resolve(
+          jsonResponse({
+            jobs: added ? [{ source_type: "article", source_id: "art-2", state: "queued", error: null }] : [],
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+  }
+
+  async function openAddModalWithAudio() {
+    fireEvent.click(screen.getByRole("button", { name: /add article/i }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("combobox"));
+    fireEvent.click(await screen.findByRole("option", { name: "technology" }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /generate audio/i }));
+    return dialog;
+  }
+
+  it("shows Queued on a row added by link with Generate audio ticked", async () => {
+    installAddRoutes();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
+
+    const dialog = await openAddModalWithAudio();
+    fireEvent.change(within(dialog).getByPlaceholderText("https://example.com/article"), {
+      target: { value: "https://example.com/new" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^add article$/i }));
+
+    const row = (await screen.findByText("Added Article")).closest(".group") as HTMLElement;
+    expect(await within(row).findByText("Queued")).toBeInTheDocument();
+  });
+
+  it("shows Queued on a row added by markdown upload with Generate audio ticked", async () => {
+    installAddRoutes();
+    renderPage();
+    await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
+
+    const dialog = await openAddModalWithAudio();
+    fireEvent.click(within(dialog).getByRole("radio", { name: /upload/i }));
+    const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["# Hi"], "note.md", { type: "text/markdown" })] },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /upload article/i }));
+
+    const row = (await screen.findByText("Added Article")).closest(".group") as HTMLElement;
+    expect(await within(row).findByText("Queued")).toBeInTheDocument();
   });
 });
 
