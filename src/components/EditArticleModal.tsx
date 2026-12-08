@@ -90,15 +90,14 @@ export default function EditArticleModal({
 
   // Only the fields whose values differ from the loaded Article are sent.
   const patch = useMemo(() => {
-    const originalDateValue = formatMeridiano(article.published_date, "yyyy-MM-dd");
     const next: UpdateArticlePayload = {};
     if (trimmedTitle !== article.title) next.title = trimmedTitle;
-    if (publishedDate !== originalDateValue) next.publishedDate = publishedDate;
+    if (publishedDate !== originalDate) next.publishedDate = publishedDate;
     if (trimmedSource !== article.feed_source) next.feedSource = trimmedSource;
     if (feedProfile !== article.feed_profile) next.feedProfile = feedProfile;
     if (!sameSet(categories, article.categories ?? [])) next.categories = categories;
     return next;
-  }, [article, trimmedTitle, publishedDate, trimmedSource, feedProfile, categories]);
+  }, [article, originalDate, trimmedTitle, publishedDate, trimmedSource, feedProfile, categories]);
 
   const hasChanges = Object.keys(patch).length > 0;
 
