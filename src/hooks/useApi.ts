@@ -63,7 +63,7 @@ import {
   askKeys,
   audioKeys,
   briefingKeys,
-  profileKeys,
+  feedProfileKeys,
   youtubeKeys,
 } from "@/hooks/queryKeys";
 import { getErrorMessage } from "@/utils/api-error";
@@ -267,7 +267,7 @@ export function useUploadArticleMarkdown() {
 
 export function useProfiles() {
   return useQuery<string[], Error>({
-    queryKey: profileKeys.all(),
+    queryKey: feedProfileKeys.all(),
     queryFn: fetchProfiles,
   });
 }

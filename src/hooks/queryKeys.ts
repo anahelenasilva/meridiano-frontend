@@ -6,8 +6,8 @@ import type { ArticlesQueryParams } from "@/types";
  * everywhere. `eslint.config.mjs` fails on a literal key array outside this
  * file.
  *
- * A builder called without its params returns the partial key that matches
- * every entry of that resource, for invalidation.
+ * A builder whose params are optional returns, without them, the partial key
+ * that matches every entry of that resource, for invalidation.
  */
 
 export const articleKeys = {
@@ -29,7 +29,8 @@ export const articleKeys = {
     articleId === undefined ? (["bookmark-check"] as const) : (["bookmark-check", articleId] as const),
 };
 
-export const profileKeys = {
+/** The Feed Profiles Articles and Briefings are filtered by. */
+export const feedProfileKeys = {
   all: () => ["profiles"] as const,
 };
 
