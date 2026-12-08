@@ -6,6 +6,7 @@ import { AskPanel } from "@/components/AskPanel";
 import { YoutubeThumbnail } from "@/components/YoutubeThumbnail";
 import { useTranscription } from "@/hooks/useApi";
 import { useAudioGeneration } from "@/hooks/useAudioGeneration";
+import { useNoteDraft } from "@/hooks/useNoteDraft";
 import { format } from "date-fns";
 import { Loader2 } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
@@ -14,6 +15,11 @@ import { Link, useParams } from "react-router";
 export default function YoutubeTranscriptionDetailPage() {
   const { id } = useParams();
   const { data, isLoading } = useTranscription(id);
+  const noteDraft = useNoteDraft({
+    sourceType: "transcription",
+    sourceId: id ?? "",
+    note: data?.transcription?.note,
+  });
   const { generateAudio, isGenerating } = useAudioGeneration({
     sourceType: "transcription",
     sourceId: id,
@@ -84,8 +90,13 @@ export default function YoutubeTranscriptionDetailPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <NoteEditor sourceType="transcription" sourceId={video.id} note={video.note} mode="expanded" />
-        <AskPanel key={video.id} sourceType="transcription" sourceId={video.id} />
+        <NoteEditor draft={noteDraft} mode="expanded" />
+        <AskPanel
+          key={video.id}
+          sourceType="transcription"
+          sourceId={video.id}
+          addTurnToNote={noteDraft.addAskTurn}
+        />
       </div>
 
       {video.transcriptionSummary && (

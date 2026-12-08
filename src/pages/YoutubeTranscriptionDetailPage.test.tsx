@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -6,6 +6,8 @@ import type { YouTubeTranscriptionDetailResponse } from '@/types';
 import YoutubeTranscriptionDetailPage from './YoutubeTranscriptionDetailPage';
 
 const mockGenerateAudio = vi.fn();
+const mockAsk = vi.fn();
+const mockAppend = vi.fn();
 let mockTranscriptionData: YouTubeTranscriptionDetailResponse;
 
 vi.mock('react-router', async (importOriginal) => {
@@ -21,10 +23,10 @@ vi.mock('@/hooks/useApi', () => ({
     data: mockTranscriptionData,
     isLoading: false,
   }),
-  useSaveNote: () => ({ mutate: vi.fn(), isPending: false }),
-  useAsk: () => ({ mutate: vi.fn(), isPending: false }),
+  useSaveNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAsk: () => ({ mutate: mockAsk, isPending: false }),
   useAskModels: () => ({ data: undefined }),
-  useAppendNote: () => ({ mutateAsync: vi.fn() }),
+  useAppendNote: () => ({ mutateAsync: mockAppend }),
 }));
 
 vi.mock('@/hooks/useAudioGeneration', () => ({
@@ -45,25 +47,29 @@ function renderWithProviders() {
   );
 }
 
+function transcriptionFixture(): YouTubeTranscriptionDetailResponse {
+  return {
+    transcription: {
+      id: 'tr-1',
+      videoId: 'v1',
+      videoTitle: 'Test Video',
+      videoUrl: 'https://youtube.com/watch?v=v1',
+      channelId: 'ch-1',
+      channelName: 'Test Channel',
+      thumbnailUrl: 'https://example.com/thumb.jpg',
+      transcriptionText: 'Transcript text',
+      postedAt: '2024-01-01',
+      createdAt: '2024-01-01',
+      has_audio: false,
+    },
+    audio: undefined,
+  };
+}
+
 describe('YoutubeTranscriptionDetailPage audio section (AC3, AC5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockTranscriptionData = {
-      transcription: {
-        id: 'tr-1',
-        videoId: 'v1',
-        videoTitle: 'Test Video',
-        videoUrl: 'https://youtube.com/watch?v=v1',
-        channelId: 'ch-1',
-        channelName: 'Test Channel',
-        thumbnailUrl: 'https://example.com/thumb.jpg',
-        transcriptionText: 'Transcript text',
-        postedAt: '2024-01-01',
-        createdAt: '2024-01-01',
-        has_audio: false,
-      },
-      audio: undefined,
-    };
+    mockTranscriptionData = transcriptionFixture();
   });
 
   it('shows Generate Audio button and retry hint when no audio exists (AC3)', () => {
@@ -86,5 +92,37 @@ describe('YoutubeTranscriptionDetailPage audio section (AC3, AC5)', () => {
     expect(audioEl).toBeInTheDocument();
     expect(audioEl).toHaveAttribute('src', 'https://example.com/transcription-audio.mp3');
     expect(screen.queryByRole('button', { name: /generate audio/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('YoutubeTranscriptionDetailPage Save to note', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockTranscriptionData = transcriptionFixture();
+  });
+
+  it('keeps unsaved typing in the Note editor and adds the saved Ask Turn after it', async () => {
+    mockAsk.mockImplementation((_variables, { onSuccess }) =>
+      onSuccess({ answer: 'Because.', model: 'openai', truncated: false }),
+    );
+    mockAppend.mockResolvedValue({
+      note: { id: 'n1', content: '**Q:** Why?\n\nBecause.', created_at: '2024-01-01', updated_at: '2024-01-02' },
+    });
+    renderWithProviders();
+
+    fireEvent.change(screen.getByPlaceholderText(/add a private note/i), { target: { value: 'my line' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /question about this source/i }), {
+      target: { value: 'Why?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to note' }));
+
+    expect(await screen.findByRole('button', { name: 'Saved to note' })).toBeDisabled();
+    expect(mockAppend).toHaveBeenCalledWith({
+      sourceType: 'transcription',
+      sourceId: 'tr-1',
+      content: '**Q:** Why?\n\nBecause.',
+    });
+    expect(screen.getByPlaceholderText(/add a private note/i)).toHaveValue('my line\n\n**Q:** Why?\n\nBecause.');
   });
 });

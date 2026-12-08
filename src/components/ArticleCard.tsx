@@ -3,6 +3,7 @@ import ArchiveButton from "@/components/ArchiveButton";
 import { AudioBadge } from "@/components/AudioBadge";
 import { CustomPromptBadge } from "@/components/CustomPromptBadge";
 import { NoteEditor } from "@/components/NoteEditor";
+import { useNoteDraft } from "@/hooks/useNoteDraft";
 import type { AudioBadgeState } from "@/utils/audio-badge";
 import { format } from "date-fns";
 import { Bookmark, BookmarkCheck } from "lucide-react";
@@ -23,6 +24,7 @@ export default function ArticleCard({
   variant = "feed",
   audioState = "none",
 }: ArticleCardProps) {
+  const noteDraft = useNoteDraft({ sourceType: "article", sourceId: article.id, note: article.note });
   const displayDate = article.published_date
     ? format(new Date(article.published_date), "MMM d, yyyy")
     : "";
@@ -118,12 +120,7 @@ export default function ArticleCard({
             </div>
           </div>
           <div className="relative z-10">
-            <NoteEditor
-              sourceType="article"
-              sourceId={article.id}
-              note={article.note}
-              mode="collapsed"
-            />
+            <NoteEditor draft={noteDraft} mode="collapsed" />
           </div>
         </div>
         {article.image_url && (

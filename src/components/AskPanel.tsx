@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useAppendNote, useAsk, useAskModels } from "@/hooks/useApi";
+import { useAsk, useAskModels } from "@/hooks/useApi";
 import type { AskModel } from "@/types";
 import { getErrorMessage } from "@/utils/api-error";
 
@@ -22,6 +22,8 @@ const saveButtonLabel = { idle: "Save to note", saving: "Saving...", saved: "Sav
 interface AskPanelProps {
   sourceType: "article" | "transcription";
   sourceId: string;
+  /** Adds a turn to the source's Note; rejects when that fails. Usually `useNoteDraft`'s `addAskTurn`. */
+  addTurnToNote: (question: string, answer: string) => Promise<void>;
 }
 
 /**
@@ -29,12 +31,11 @@ interface AskPanelProps {
  * in this component's state only, so render it with `key={sourceId}` to start a
  * fresh Ask when the page switches source.
  */
-export function AskPanel({ sourceType, sourceId }: AskPanelProps) {
+export function AskPanel({ sourceType, sourceId, addTurnToNote }: AskPanelProps) {
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const [question, setQuestion] = useState("");
   const [error, setError] = useState<string | null>(null);
   const askMutation = useAsk();
-  const appendNoteMutation = useAppendNote();
   const { data: models } = useAskModels();
   const [pickedModel, setPickedModel] = useState<AskModel["id"] | null>(null);
   // Until the owner picks one, follow the server's default. If the list fails
@@ -80,17 +81,12 @@ export function AskPanel({ sourceType, sourceId }: AskPanelProps) {
     setTurns((previous) => previous.map((turn, i) => (i === index ? { ...turn, noteSave } : turn)));
   }
 
-  // mutateAsync, not mutate: mutate's per-call callbacks fire only for the
-  // latest call, so two turns saved at once would lose the first one's result.
+  // Each call is awaited on its own, so two turns saved at once both report.
   async function saveToNote(index: number) {
     const turn = turns[index];
     setNoteSave(index, { state: "saving" });
     try {
-      await appendNoteMutation.mutateAsync({
-        sourceType,
-        sourceId,
-        content: `**Q:** ${turn.question}\n\n${turn.answer}`,
-      });
+      await addTurnToNote(turn.question, turn.answer);
       setNoteSave(index, { state: "saved" });
     } catch (err) {
       setNoteSave(index, { state: "failed", error: getErrorMessage(err) });

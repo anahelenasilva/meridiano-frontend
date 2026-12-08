@@ -9,6 +9,7 @@ import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { useArticle, useArticles, useBookmarkCheck, useToggleBookmark } from "@/hooks/useApi";
 import { useAudioGeneration } from "@/hooks/useAudioGeneration";
+import { useNoteDraft } from "@/hooks/useNoteDraft";
 import { format } from "date-fns";
 import DOMPurify from "dompurify";
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Loader2, Pencil } from "lucide-react";
@@ -18,6 +19,7 @@ import { Link, useParams } from "react-router";
 export default function ArticleDetail() {
   const { id } = useParams();
   const { data, isLoading } = useArticle(id);
+  const noteDraft = useNoteDraft({ sourceType: "article", sourceId: id ?? "", note: data?.article?.note });
 
   const [isEditOpen, setIsEditOpen] = useState(false);
 
@@ -200,8 +202,13 @@ export default function ArticleDetail() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <NoteEditor sourceType="article" sourceId={article.id} note={article.note} mode="expanded" />
-          <AskPanel key={article.id} sourceType="article" sourceId={article.id} />
+          <NoteEditor draft={noteDraft} mode="expanded" />
+          <AskPanel
+            key={article.id}
+            sourceType="article"
+            sourceId={article.id}
+            addTurnToNote={noteDraft.addAskTurn}
+          />
         </div>
 
         {sanitizedProcessedContentHtml && (

@@ -1,72 +1,30 @@
 import { useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useSaveNote } from "@/hooks/useApi";
-import type { Note } from "@/types";
-import { getErrorMessage } from "@/utils/api-error";
+import type { NoteDraft } from "@/hooks/useNoteDraft";
 
 const MAX_LENGTH = 20000;
 const WARNING_THRESHOLD = 500;
-// The separator POST /api/notes/append puts before the text it adds.
-const APPEND_SEPARATOR = "\n\n";
 
 interface NoteEditorProps {
-  sourceType: "article" | "transcription";
-  sourceId: string;
-  note: Note | null | undefined;
+  /** The source's Note draft, from `useNoteDraft`. */
+  draft: NoteDraft;
   mode?: "expanded" | "collapsed";
 }
 
-export function NoteEditor({ sourceType, sourceId, note, mode = "expanded" }: NoteEditorProps) {
-  const savedContent = note?.content ?? "";
-  const [content, setContent] = useState(savedContent);
-  const [error, setError] = useState<string | null>(null);
+export function NoteEditor({ draft, mode = "expanded" }: NoteEditorProps) {
   const [isExpanded, setIsExpanded] = useState(mode === "expanded");
-  const saveNoteMutation = useSaveNote();
+  const content = draft.text;
 
-  // Re-seed the draft when the source changes, or when its saved note changes and
-  // the owner has no unsaved typing. With unsaved typing, never drop it: when the
-  // saved note only grew at the end (an Ask Turn appended), add the new text after
-  // the typing so the next Save, which replaces the whole note, keeps the turn;
-  // any other change leaves the typing as is.
-  const [seededFrom, setSeededFrom] = useState({ sourceId, savedContent });
-  if (seededFrom.sourceId !== sourceId || seededFrom.savedContent !== savedContent) {
-    const sourceChanged = seededFrom.sourceId !== sourceId;
-    const hasUnsavedTyping = content !== seededFrom.savedContent && content !== savedContent;
-    setSeededFrom({ sourceId, savedContent });
-    if (sourceChanged || !hasUnsavedTyping) {
-      setContent(savedContent);
-    } else if (savedContent.startsWith(seededFrom.savedContent)) {
-      const tail = savedContent.slice(seededFrom.savedContent.length);
-      // A Note the append created has no leading separator.
-      const added = tail.startsWith(APPEND_SEPARATOR) ? tail.slice(APPEND_SEPARATOR.length) : tail;
-      setContent(content.trim() === "" ? added : `${content}${APPEND_SEPARATOR}${added}`);
+  const handleSave = async () => {
+    const saved = await draft.save();
+    if (saved && mode === "collapsed") {
+      setIsExpanded(false);
     }
-    setError(null);
-  }
-
-  const handleSave = () => {
-    setError(null);
-    const normalizedContent = content.trim() === "" ? "" : content;
-    saveNoteMutation.mutate(
-      { sourceType, sourceId, content: normalizedContent },
-      {
-        onSuccess: (result) => {
-          setContent(result.note?.content ?? "");
-          if (mode === "collapsed") {
-            setIsExpanded(false);
-          }
-        },
-        onError: (err) => {
-          setError(getErrorMessage(err));
-        },
-      },
-    );
   };
 
   const handleCancel = () => {
-    setContent(note?.content ?? "");
-    setError(null);
+    draft.cancel();
     setIsExpanded(false);
   };
 
@@ -85,7 +43,7 @@ export function NoteEditor({ sourceType, sourceId, note, mode = "expanded" }: No
       : undefined;
 
   if (mode === "collapsed" && !isExpanded) {
-    const hasNote = Boolean(note?.content?.trim());
+    const hasNote = draft.savedContent.trim() !== "";
 
     return (
       <div className="rounded-md border border-border p-3" onClick={stopRowClick}>
@@ -96,7 +54,7 @@ export function NoteEditor({ sourceType, sourceId, note, mode = "expanded" }: No
         >
           {hasNote ? (
             <>
-              <p className="text-sm text-muted-foreground line-clamp-2">{note?.content}</p>
+              <p className="text-sm text-muted-foreground line-clamp-2">{draft.savedContent}</p>
               <span className="mt-1 inline-block text-xs font-medium text-primary">Edit note</span>
             </>
           ) : (
@@ -115,7 +73,7 @@ export function NoteEditor({ sourceType, sourceId, note, mode = "expanded" }: No
       {mode === "expanded" && <h2 className="text-lg sm:text-xl font-semibold mb-2">Note</h2>}
       <Textarea
         value={content}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={(e) => draft.setText(e.target.value)}
         maxLength={MAX_LENGTH}
         rows={4}
         placeholder="Add a private note..."
@@ -126,9 +84,9 @@ export function NoteEditor({ sourceType, sourceId, note, mode = "expanded" }: No
             type="button"
             size="sm"
             onClick={handleSave}
-            disabled={saveNoteMutation.isPending}
+            disabled={draft.isSaving}
           >
-            {saveNoteMutation.isPending ? "Saving..." : isEmpty ? "Clear" : "Save"}
+            {draft.isSaving ? "Saving..." : isEmpty ? "Clear" : "Save"}
           </Button>
           {mode === "collapsed" && (
             <Button type="button" size="sm" variant="ghost" onClick={handleCancel}>
@@ -142,7 +100,7 @@ export function NoteEditor({ sourceType, sourceId, note, mode = "expanded" }: No
           </p>
         )}
       </div>
-      {error && <p className="text-xs text-destructive mt-2">{error}</p>}
+      {draft.error && <p className="text-xs text-destructive mt-2">{draft.error}</p>}
     </div>
   );
 }

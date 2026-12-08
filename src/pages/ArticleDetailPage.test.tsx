@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -6,6 +6,8 @@ import type { Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
 
 const mockGenerateAudio = vi.fn();
+const mockAsk = vi.fn();
+const mockAppend = vi.fn();
 let mockArticleData: ArticleDetailResponse;
 let mockBookmarked = false;
 // The window the prev/next rail reads, i.e. the `useArticles({ perPage: 50 })` page.
@@ -30,10 +32,10 @@ vi.mock('@/hooks/useApi', () => ({
     remove: { mutate: vi.fn() },
   }),
   useArticles: () => ({ data: { articles: mockWindow } }),
-  useSaveNote: () => ({ mutate: vi.fn(), isPending: false }),
-  useAsk: () => ({ mutate: vi.fn(), isPending: false }),
+  useSaveNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAsk: () => ({ mutate: mockAsk, isPending: false }),
   useAskModels: () => ({ data: undefined }),
-  useAppendNote: () => ({ mutateAsync: vi.fn() }),
+  useAppendNote: () => ({ mutateAsync: mockAppend }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -239,5 +241,39 @@ describe('ArticleDetailPage prev/next rail', () => {
     mockWindow = [articleFixture('art-0'), articleFixture('art-1'), articleFixture('art-2')];
     const { container } = renderWithProviders();
     expect(railHrefs(container)).toEqual({ prev: '/articles/art-0', next: '/articles/art-2' });
+  });
+});
+
+describe('ArticleDetailPage Save to note', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockBookmarked = false;
+    mockWindow = [];
+    mockArticleData = { article: articleFixture('art-1') };
+  });
+
+  it('keeps unsaved typing in the Note editor and adds the saved Ask Turn after it', async () => {
+    mockAsk.mockImplementation((_variables, { onSuccess }) =>
+      onSuccess({ answer: 'Because.', model: 'openai', truncated: false }),
+    );
+    mockAppend.mockResolvedValue({
+      note: { id: 'n1', content: '**Q:** Why?\n\nBecause.', created_at: '2024-01-01', updated_at: '2024-01-02' },
+    });
+    renderWithProviders();
+
+    fireEvent.change(screen.getByPlaceholderText(/add a private note/i), { target: { value: 'my line' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /question about this source/i }), {
+      target: { value: 'Why?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to note' }));
+
+    expect(await screen.findByRole('button', { name: 'Saved to note' })).toBeDisabled();
+    expect(mockAppend).toHaveBeenCalledWith({
+      sourceType: 'article',
+      sourceId: 'art-1',
+      content: '**Q:** Why?\n\nBecause.',
+    });
+    expect(screen.getByPlaceholderText(/add a private note/i)).toHaveValue('my line\n\n**Q:** Why?\n\nBecause.');
   });
 });

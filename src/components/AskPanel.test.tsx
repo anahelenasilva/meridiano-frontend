@@ -13,8 +13,7 @@ type AskCallbacks = {
 };
 
 const mockMutate = vi.fn<(variables: AskVariables, callbacks: AskCallbacks) => void>();
-const mockAppend =
-  vi.fn<(variables: { sourceType: string; sourceId: string; content: string }) => Promise<unknown>>();
+const mockAddTurn = vi.fn<(question: string, answer: string) => Promise<void>>();
 
 const chatModels = [
   { id: "openai", label: "OpenAI", model_name: "gpt-6-luna", is_default: false },
@@ -24,7 +23,6 @@ const chatModels = [
 vi.mock("@/hooks/useApi", () => ({
   useAsk: () => ({ mutate: mockMutate, isPending: false }),
   useAskModels: () => ({ data: chatModels }),
-  useAppendNote: () => ({ mutateAsync: mockAppend }),
 }));
 
 function answerWith(answer: string, truncated = false) {
@@ -49,11 +47,11 @@ function openModelPicker() {
 describe("AskPanel", () => {
   beforeEach(() => {
     mockMutate.mockReset();
-    mockAppend.mockReset();
+    mockAddTurn.mockReset();
   });
 
   it("lists the server's chat models with the default selected", () => {
-    render(<AskPanel sourceType="article" sourceId="article-1" />);
+    render(<AskPanel sourceType="article" sourceId="article-1" addTurnToNote={mockAddTurn} />);
 
     expect(screen.getByRole("combobox", { name: /chat model/i })).toHaveTextContent("DeepSeek");
     const options = within(openModelPicker()).getAllByRole("option");
@@ -62,7 +60,7 @@ describe("AskPanel", () => {
 
   it("sends the picked model with the next question", () => {
     answerWith("An answer.");
-    render(<AskPanel sourceType="article" sourceId="article-1" />);
+    render(<AskPanel sourceType="article" sourceId="article-1" addTurnToNote={mockAddTurn} />);
 
     fireEvent.click(within(openModelPicker()).getByRole("option", { name: "OpenAI" }));
     askQuestion("Which model is this?");
@@ -72,7 +70,7 @@ describe("AskPanel", () => {
 
   it("shows the question and the answer rendered as markdown, with the model that answered", () => {
     answerWith("The guest said **three things**.");
-    render(<AskPanel sourceType="article" sourceId="article-1" />);
+    render(<AskPanel sourceType="article" sourceId="article-1" addTurnToNote={mockAddTurn} />);
 
     askQuestion("What did the guest say?");
 
@@ -85,7 +83,7 @@ describe("AskPanel", () => {
   it("sends the earlier turns with a follow-up question", () => {
     answerWith("First answer.");
     answerWith("Second answer.");
-    render(<AskPanel sourceType="transcription" sourceId="tr-1" />);
+    render(<AskPanel sourceType="transcription" sourceId="tr-1" addTurnToNote={mockAddTurn} />);
 
     askQuestion("First question?");
     askQuestion("Follow-up?");
@@ -100,7 +98,7 @@ describe("AskPanel", () => {
     mockMutate.mockImplementationOnce((_variables, { onError }) =>
       onError(new Error("The chat model failed to answer")),
     );
-    render(<AskPanel sourceType="article" sourceId="article-1" />);
+    render(<AskPanel sourceType="article" sourceId="article-1" addTurnToNote={mockAddTurn} />);
 
     askQuestion("Will this fail?");
 
@@ -110,34 +108,30 @@ describe("AskPanel", () => {
 
   it("tells the owner when only part of a long source was read", () => {
     answerWith("Partial answer.", true);
-    render(<AskPanel sourceType="transcription" sourceId="tr-1" />);
+    render(<AskPanel sourceType="transcription" sourceId="tr-1" addTurnToNote={mockAddTurn} />);
 
     askQuestion("What happens at the end?");
 
     expect(screen.getByText(/only the first part of this source was read/i)).toBeInTheDocument();
   });
 
-  it("appends the turn to the source's Note and marks it saved", async () => {
-    mockAppend.mockResolvedValue({ note: null });
+  it("adds the turn to the source's Note and marks it saved", async () => {
+    mockAddTurn.mockResolvedValue();
     answerWith("The guest said **three things**.");
-    render(<AskPanel sourceType="article" sourceId="article-1" />);
+    render(<AskPanel sourceType="article" sourceId="article-1" addTurnToNote={mockAddTurn} />);
     askQuestion("What did the guest say?");
 
     fireEvent.click(screen.getByRole("button", { name: "Save to note" }));
 
-    expect(mockAppend).toHaveBeenCalledWith({
-      sourceType: "article",
-      sourceId: "article-1",
-      content: "**Q:** What did the guest say?\n\nThe guest said **three things**.",
-    });
+    expect(mockAddTurn).toHaveBeenCalledWith("What did the guest say?", "The guest said **three things**.");
     expect(await screen.findByRole("button", { name: "Saved to note" })).toBeDisabled();
   });
 
   it("shows a failed save on that turn and lets the owner try again", async () => {
-    mockAppend.mockRejectedValue(new Error("The note would exceed 20000 characters"));
+    mockAddTurn.mockRejectedValue(new Error("The note would exceed 20000 characters"));
     answerWith("First answer.");
     answerWith("Second answer.");
-    render(<AskPanel sourceType="article" sourceId="article-1" />);
+    render(<AskPanel sourceType="article" sourceId="article-1" addTurnToNote={mockAddTurn} />);
     askQuestion("First question?");
     askQuestion("Second question?");
 
