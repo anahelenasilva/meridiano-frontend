@@ -79,22 +79,28 @@ export function endpointPattern(path: string): RegExp {
   return new RegExp(`^${escaped.replace(/\{[^}]+\}/g, "[^/]+")}$`);
 }
 
+/** "GET /api/articles/{id}" as its method and the pattern its URLs match. */
+function parseEndpoint(endpoint: Endpoint): { method: string; pattern: RegExp } {
+  const [method, path] = endpoint.split(" ");
+  return { method, pattern: endpointPattern(path) };
+}
+
 export class ApiMocks {
   private answers: Answer[] = [];
   private unanswered: string[] = [];
 
   /** Answers `endpoint` with `body`. A later answer for the same endpoint wins. */
   answer<E extends Endpoint>(endpoint: E, body: MockBody<E>, status = 200): this {
-    const [method, path] = endpoint.split(" ");
-    this.answers.unshift({ method, pattern: endpointPattern(path), status, body });
+    this.answers.unshift({ ...parseEndpoint(endpoint), status, body });
     return this;
   }
 
   /** Drops every answer for `endpoint`, so a request to it goes unanswered. */
   forget(endpoint: Endpoint): this {
-    const [method, path] = endpoint.split(" ");
-    const pattern = endpointPattern(path).source;
-    this.answers = this.answers.filter((a) => a.method !== method || a.pattern.source !== pattern);
+    const { method, pattern } = parseEndpoint(endpoint);
+    this.answers = this.answers.filter(
+      (a) => a.method !== method || a.pattern.source !== pattern.source,
+    );
     return this;
   }
 
