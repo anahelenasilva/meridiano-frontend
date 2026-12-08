@@ -1,11 +1,12 @@
+import { partialMatchKey } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { articleKeys, audioKeys, briefingKeys, youtubeKeys } from "@/hooks/queryKeys";
 
 // A partial key invalidates every entry it is a prefix of, so each "all"
-// builder must be a prefix of the key the query was cached under.
-function isPrefix(partial: readonly unknown[], full: readonly unknown[]) {
-  return partial.every((part, i) => part === full[i]);
-}
+// builder must match the key the query was cached under. partialMatchKey is
+// the match TanStack Query itself runs on invalidation.
+const isPrefix = (partial: readonly unknown[], full: readonly unknown[]) =>
+  partialMatchKey(full, partial);
 
 describe("query keys", () => {
   it("builds each partial key as a prefix of the full key it invalidates", () => {
