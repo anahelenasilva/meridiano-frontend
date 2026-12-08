@@ -70,7 +70,11 @@ async function expectFitsViewport(page: Page, row: PageRow) {
       firstItem,
       `${row.route} has no item to open; add one to the local database`,
     ).toBeVisible();
+    const href = await firstItem.getAttribute("href");
     await firstItem.click();
+    // The list page's own heading is still on screen until the route changes,
+    // so wait for the item's URL before looking for the detail heading.
+    await expect(page).toHaveURL(href!);
   }
 
   await expect(row.heading(page)).toBeVisible();
