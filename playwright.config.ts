@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_ORIGIN, E2E_STATE_FILE } from "./e2e/e2e-target";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -8,7 +9,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
   use: {
-    baseURL: "http://localhost:8080",
+    baseURL: E2E_ORIGIN,
     trace: "on-first-retry",
   },
   projects: [
@@ -25,13 +26,13 @@ export default defineConfig({
     {
       name: "Mobile Chrome",
       testIgnore: /login\.spec\.ts/,
-      use: { ...devices["Pixel 5"], storageState: "e2e/.auth/user.json" },
+      use: { ...devices["Pixel 5"], storageState: E2E_STATE_FILE },
       dependencies: ["setup"],
     },
     {
       name: "Mobile Safari",
       testIgnore: /login\.spec\.ts/,
-      use: { ...devices["iPhone 12"], storageState: "e2e/.auth/user.json" },
+      use: { ...devices["iPhone 12"], storageState: E2E_STATE_FILE },
       dependencies: ["setup"],
     },
   ],
