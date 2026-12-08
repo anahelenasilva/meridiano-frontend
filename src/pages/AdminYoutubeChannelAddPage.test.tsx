@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/utils/toast";
 import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import AdminYoutubeChannelAddPage from "./AdminYoutubeChannelAddPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/utils/toast", () => ({
   toast: {
@@ -46,14 +45,7 @@ function fillRequiredFields() {
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <AdminYoutubeChannelAddPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<AdminYoutubeChannelAddPage />);
 }
 
 describe("AdminYoutubeChannelAddPage", () => {

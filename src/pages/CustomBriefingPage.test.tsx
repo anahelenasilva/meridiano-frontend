@@ -1,9 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "@/test/fetch-stub";
 import CustomBriefingPage from "./CustomBriefingPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 const article = {
   id: "a1",
@@ -29,14 +28,7 @@ vi.stubGlobal(
 );
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/briefings/custom"]}>
-        <CustomBriefingPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<CustomBriefingPage />, "/briefings/custom");
 }
 
 describe("CustomBriefingPage", () => {

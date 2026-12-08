@@ -7,6 +7,7 @@ import ArticlesPage from "./ArticlesPage";
 import { ARTICLE_CATEGORIES } from "@/constants/categories";
 import { pinZone } from "@/test/pin-zone";
 import { toast } from "@/utils/toast";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/utils/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -79,14 +80,7 @@ function stubArticlesApi(
 }
 
 function renderPage(archiveScope?: "active" | "archived", url = "/articles") {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[url]}>
-        <ArticlesPage archiveScope={archiveScope} />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<ArticlesPage archiveScope={archiveScope} />, url);
 }
 
 describe("ArticlesPage audio badge", () => {

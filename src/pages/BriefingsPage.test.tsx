@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pinZone } from "@/test/pin-zone";
 import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import BriefingsPage from "./BriefingsPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -21,14 +20,7 @@ function stubBriefingsApi(generatedAt: string) {
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/briefings"]}>
-        <BriefingsPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<BriefingsPage />, "/briefings");
 }
 
 describe("BriefingsPage dates", () => {

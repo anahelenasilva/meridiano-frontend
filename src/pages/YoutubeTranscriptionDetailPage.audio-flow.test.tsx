@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFetchRoutes, jsonResponse } from '@/test/fetch-stub';
 import { toast } from '@/utils/toast';
 import type { YouTubeTranscriptionDetailResponse } from '@/types';
 import YoutubeTranscriptionDetailPage from './YoutubeTranscriptionDetailPage';
+import { renderWithProviders } from '@/test/render-with-providers';
 
 // The Transcription and Audio Generation Job hooks run for real against this
 // stubbed fetch. YoutubeTranscriptionDetailPage.test.tsx mocks them; vi.mock is
@@ -54,14 +53,7 @@ const TRANSCRIPTION: YouTubeTranscriptionDetailResponse = {
 };
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/youtube-transcriptions/tr-1']}>
-        <YoutubeTranscriptionDetailPage />
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
+  return renderWithProviders(<YoutubeTranscriptionDetailPage />, '/youtube-transcriptions/tr-1');
 }
 
 describe('YoutubeTranscriptionDetailPage follows its Audio Generation Job without a reload', () => {

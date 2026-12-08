@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { pinZone } from '@/test/pin-zone';
 import type { AudioJob, Article, ArticleDetailResponse } from '@/types';
 import { jsonResponse } from '@/test/fetch-stub';
 import ArticleDetailPage from './ArticleDetailPage';
+import { renderWithProviders } from '@/test/render-with-providers';
 
 const mockGenerateAudio = vi.fn();
 const mockAsk = vi.fn();
@@ -56,16 +56,12 @@ vi.mock('@/utils/toast', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-function renderWithProviders(url = '/articles/art-1') {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[url]}>
-        <Routes>
-          <Route path="/articles/:id" element={<ArticleDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>
+function renderPage(url = '/articles/art-1') {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/articles/:id" element={<ArticleDetailPage />} />
+    </Routes>,
+    url
   );
 }
 
@@ -128,7 +124,7 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
   });
 
   it('shows Generate Audio button and retry hint when no audio exists (AC3)', () => {
-    renderWithProviders();
+    renderPage();
     expect(screen.getByRole('button', { name: /generate audio/i })).toBeInTheDocument();
     expect(screen.getByText(/no audio available.*generate or retry/i)).toBeInTheDocument();
     expect(screen.queryByText(/listen to article/i)).not.toBeInTheDocument();
@@ -136,21 +132,21 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
 
   it('shows Queued with Generate Audio unavailable while the job is queued', () => {
     mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'queued', error: null };
-    renderWithProviders();
+    renderPage();
     expect(screen.getByRole('status')).toHaveTextContent(/queued/i);
     expect(screen.getByRole('button', { name: /generate audio/i })).toBeDisabled();
   });
 
   it('shows Generating with Generate Audio unavailable while the job runs', () => {
     mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'generating', error: null };
-    renderWithProviders();
+    renderPage();
     expect(screen.getByRole('status')).toHaveTextContent(/generating/i);
     expect(screen.getByRole('button', { name: /generate audio/i })).toBeDisabled();
   });
 
   it('shows the error and a Retry button that queues the job again when the job failed', () => {
     mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'failed', error: 'TTS quota exceeded' };
-    renderWithProviders();
+    renderPage();
     expect(screen.getByRole('alert')).toHaveTextContent('TTS quota exceeded');
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(mockGenerateAudio).toHaveBeenCalledTimes(1);
@@ -159,7 +155,7 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
   it('shows the player over a stale job when the Audio Summary exists', () => {
     mockArticleData.article.audio = { id: 'a1', presigned_url: 'https://example.com/audio.mp3', duration: 120 };
     mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'failed', error: 'old' };
-    renderWithProviders();
+    renderPage();
     expect(screen.getByText(/listen to article/i)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
@@ -171,7 +167,7 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
       presigned_url: 'https://example.com/audio.mp3',
       duration: 120,
     };
-    const { container } = renderWithProviders();
+    const { container } = renderPage();
     expect(screen.getByText(/listen to article/i)).toBeInTheDocument();
     const audioEl = container.querySelector('audio');
     expect(audioEl).toBeInTheDocument();
@@ -180,14 +176,14 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
   });
 
   it('renders the note editor with the current article note', () => {
-    renderWithProviders();
+    renderPage();
     expect(screen.getByRole('heading', { name: /note/i })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Existing note')).toBeInTheDocument();
   });
 
   it('hides the AI Summary until the article is processed', () => {
     mockArticleData.article.processed_content_html = null;
-    renderWithProviders();
+    renderPage();
     expect(screen.queryByRole('heading', { name: /ai summary/i })).not.toBeInTheDocument();
   });
 });
@@ -220,13 +216,13 @@ describe('ArticleDetailPage cover and bookmark icon', () => {
   });
 
   it('renders no image for an article with no image_url', () => {
-    const { container } = renderWithProviders();
+    const { container } = renderPage();
     expect(container.querySelector('img')).toBeNull();
   });
 
   it("renders the article's own image when it has one", () => {
     mockArticleData.article.image_url = 'https://example.com/cover.png';
-    const { container } = renderWithProviders();
+    const { container } = renderPage();
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
       'https://example.com/cover.png'
@@ -236,12 +232,12 @@ describe('ArticleDetailPage cover and bookmark icon', () => {
   // Matches the card, which has always shown BookmarkCheck for a bookmark.
   it('shows BookmarkCheck in primary for a bookmarked article', () => {
     mockBookmarked = true;
-    const { container } = renderWithProviders();
+    const { container } = renderPage();
     expect(container.querySelector('.lucide-bookmark-check.text-primary')).not.toBeNull();
   });
 
   it('shows a plain Bookmark for an article that is not bookmarked', () => {
-    const { container } = renderWithProviders();
+    const { container } = renderPage();
     expect(container.querySelector('.lucide-bookmark-check')).toBeNull();
     expect(container.querySelector('.lucide-bookmark')).not.toBeNull();
   });
@@ -284,7 +280,7 @@ describe('ArticleDetailPage prev/next rail', () => {
   function openAt(url: string) {
     const id = new URL(url, 'http://localhost').pathname.split('/').pop() as string;
     mockArticleData = { article: articleFixture(id) };
-    return renderWithProviders(url);
+    return renderPage(url);
   }
 
   async function railLinks() {
@@ -321,7 +317,7 @@ describe('ArticleDetailPage "More in <category>"', () => {
 
   it("lists other Articles of the primary category, even when none is in the newest 50, and never the open one", async () => {
     mockArticleData = { article: { ...articleFixture('art-1'), categories: ['Rare', 'Tech'] } };
-    renderWithProviders('/articles/art-1');
+    renderPage('/articles/art-1');
 
     expect(await screen.findByRole('heading', { name: 'More in Rare' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Article art-120' })).toBeInTheDocument();
@@ -335,7 +331,7 @@ describe('ArticleDetailPage "More in <category>"', () => {
 
   it('is hidden for an Article with no category', async () => {
     mockArticleData = { article: articleFixture('art-1') };
-    renderWithProviders('/articles/art-1');
+    renderPage('/articles/art-1');
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByRole('heading', { name: /more in/i })).toBeNull();
@@ -359,7 +355,7 @@ describe('ArticleDetailPage Save to note', () => {
     mockAppend.mockResolvedValue({
       note: { id: 'n1', content: '**Q:** Why?\n\nBecause.', created_at: '2024-01-01', updated_at: '2024-01-02' },
     });
-    renderWithProviders();
+    renderPage();
 
     fireEvent.change(screen.getByPlaceholderText(/add a private note/i), { target: { value: 'my line' } });
     fireEvent.change(screen.getByRole('textbox', { name: /question about this source/i }), {
@@ -390,7 +386,7 @@ describe('ArticleDetailPage date', () => {
   });
 
   it('shows the Meridiano Day on the page and in the Edit Article form', () => {
-    renderWithProviders();
+    renderPage();
 
     expect(screen.getByText('Oct 25, 2026')).toBeInTheDocument();
     expect(screen.queryByText('Oct 26, 2026')).not.toBeInTheDocument();

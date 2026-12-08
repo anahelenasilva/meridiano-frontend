@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFetchRoutes, jsonResponse } from '@/test/fetch-stub';
 import { toast } from '@/utils/toast';
 import type { Article } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
+import { renderWithProviders } from '@/test/render-with-providers';
 
 // The Article and Audio Generation Job hooks run for real against this stubbed
 // fetch. ArticleDetailPage.test.tsx mocks them; vi.mock is per file, so the two
@@ -55,15 +55,11 @@ const ARTICLE: Article = {
 };
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/articles/art-1']}>
-        <Routes>
-          <Route path="/articles/:id" element={<ArticleDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>
+  return renderWithProviders(
+    <Routes>
+      <Route path="/articles/:id" element={<ArticleDetailPage />} />
+    </Routes>,
+    '/articles/art-1'
   );
 }
 

@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pinZone } from "@/test/pin-zone";
 import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import AudioLibraryPage from "./AudioLibraryPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -59,14 +58,7 @@ function stubAudioLibraryApi(
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <AudioLibraryPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<AudioLibraryPage />);
 }
 
 describe("AudioLibraryPage", () => {
