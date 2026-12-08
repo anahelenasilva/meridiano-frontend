@@ -7,6 +7,8 @@ interface PageRow {
   /** Page name, shown in the test title. */
   page: string;
   route: string;
+  /** Runs on the list page before `openFirst`, to bring the item link on screen. */
+  reveal?: (page: Page) => Promise<void>;
   /** Opens the first item in the route's list; the value is the item link selector. */
   openFirst?: string;
   /** The level 1 heading that proves the page loaded. */
@@ -46,6 +48,15 @@ const PAGES: PageRow[] = [
   {
     page: "YouTube Transcription detail",
     route: "/youtube-transcriptions",
+    // Transcriptions are grouped by channel, and every group starts closed.
+    reveal: async (page) => {
+      const channel = page.locator("main button[aria-expanded]", { has: page.locator("h2") }).first();
+      await expect(
+        channel,
+        "/youtube-transcriptions has no channel to open; add a transcription to the local database",
+      ).toBeVisible();
+      await channel.click();
+    },
     openFirst: 'a[href^="/youtube-transcriptions/"]',
     heading: (page) => page.getByRole("heading", { level: 1 }),
   },
@@ -63,6 +74,7 @@ async function expectNoSidewaysScroll(page: Page) {
 
 async function expectFitsViewport(page: Page, row: PageRow) {
   await page.goto(row.route);
+  await row.reveal?.(page);
 
   if (row.openFirst) {
     const firstItem = page.locator(row.openFirst).first();
