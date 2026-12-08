@@ -260,6 +260,26 @@ describe("useNoteDraft", () => {
       expect(result.current.text).toBe("keep me");
     });
 
+    it("keeps typing that arrives while Save is in flight", async () => {
+      let respond: (response: Response) => void = () => {};
+      fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (respond = resolve)));
+      const { result } = setup({ "a-1": null });
+      act(() => result.current.setText("First"));
+
+      let saving: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        saving = result.current.save();
+      });
+      act(() => result.current.setText("First and more"));
+      await act(async () => {
+        respond(jsonResponse({ note: note("First") }));
+        await saving;
+      });
+
+      expect(request(0).body.content).toBe("First");
+      expect(result.current.text).toBe("First and more");
+    });
+
     it("puts the saved Note back on Cancel", () => {
       const { result } = setup({ "a-1": note("Saved line") });
       act(() => result.current.setText("Throwaway"));

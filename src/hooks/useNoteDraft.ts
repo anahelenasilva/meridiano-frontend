@@ -91,11 +91,16 @@ export function useNoteDraft({ sourceType, sourceId, note }: UseNoteDraftOptions
 
   const save = async () => {
     setError(null);
-    const content = current.text.trim() === "" ? "" : current.text;
+    const sent = current.text;
+    const content = sent.trim() === "" ? "" : sent;
     try {
       const result = await saveNoteMutation.mutateAsync({ sourceType, sourceId, content });
       const text = result.note?.content ?? "";
-      setState((previous) => (previous.sourceId === sourceId ? { ...previous, text } : previous));
+      // Typing or an Ask Turn that reached the draft while Save was in flight is not in
+      // what Save stored, so it stays.
+      setState((previous) =>
+        previous.sourceId === sourceId && previous.text === sent ? { ...previous, text } : previous,
+      );
       return true;
     } catch (err) {
       setError(getErrorMessage(err));
