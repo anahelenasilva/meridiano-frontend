@@ -24,8 +24,9 @@ Read docs/ARCHITECTURE.md and docs/agents/domain.md.
   it before you stop.
 - These must pass, the same checks PR Checks runs: `pnpm lint`,
   `pnpm typecheck`, `pnpm lint:boundaries`, `pnpm test`, `pnpm build`.
-  `pnpm test:e2e` needs the backend, which this job does not have, so leave
-  it.
+  `pnpm test:e2e` needs no backend: it starts Vite and answers every `/api`
+  request from `e2e/mock-data.ts`. Run it too. A page that calls an
+  endpoint with no mock fails it; add the answer there or in the test.
 - When the change shows in the UI, save a before and an after screenshot as
   PNGs in /tmp/evidence/, taken the way
   .sandcastle/agent-workflows/shared/screenshots.md says. Take the before
