@@ -169,6 +169,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - Query by role, label or text, and use `data-testid` only as a last resort.
+- `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the e2e `setup` project and the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes each caller's storage-state file. `E2E_FRESH_LOGIN=1 pnpm test:e2e` skips the cache. `e2e/login.spec.ts` is the one test of the login form.
 
 ```bash
 pnpm test        # Vitest, single run
