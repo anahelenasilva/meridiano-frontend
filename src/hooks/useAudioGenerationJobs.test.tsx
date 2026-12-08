@@ -2,7 +2,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MESSAGES } from "@/constants/messages";
-import { useArticle, useCreateArticleByLink } from "@/hooks/useApi";
+import {
+  useAddTranscriptions,
+  useArticle,
+  useCreateArticleByLink,
+  useUploadArticleMarkdown,
+} from "@/hooks/useApi";
 import type { Article, AudioJob } from "@/types";
 import { toast } from "@/utils/toast";
 import { useAudioGenerationJob, useAudioJobLookup } from "./useAudioGenerationJobs";
@@ -96,6 +101,20 @@ beforeEach(() => {
       return Promise.resolve(
         jsonResponse({ article: { ...article, audio: server.hasAudio ? AUDIO : null } }),
       );
+    }
+    if (method === "POST" && url.endsWith("/api/articles/upload-url")) {
+      return Promise.resolve(
+        jsonResponse({ url: "https://s3.example.com/upload", fields: { key: "uploads/b.md" } }),
+      );
+    }
+    if (method === "POST" && url === "https://s3.example.com/upload") {
+      return Promise.resolve(jsonResponse({}, 204));
+    }
+    if (method === "POST" && url.endsWith("/api/articles/markdown")) {
+      return Promise.resolve(jsonResponse({ jobId: "m1", message: "queued" }));
+    }
+    if (method === "POST" && url.endsWith("/api/youtube/transcriptions")) {
+      return Promise.resolve(jsonResponse({ queued: 1, skipped: [], rejected: [] }, 202));
     }
     if (method === "POST" && url.endsWith("/api/articles")) {
       return Promise.resolve(jsonResponse({ id: "art-2" }));
@@ -250,35 +269,74 @@ describe("polling rule", () => {
   });
 });
 
+/**
+ * The three mutations that can queue audio at ingestion, each as a hook that
+ * returns `add(generateAudio)`.
+ */
+const ADD_PATHS: {
+  name: string;
+  useAdd: () => (generateAudio: boolean) => Promise<unknown>;
+  job: AudioJob;
+}[] = [
+  {
+    name: "an Article is added by link",
+    useAdd: () => {
+      const { mutateAsync } = useCreateArticleByLink();
+      return (generateAudio) => mutateAsync({ url: "https://example.com/b", generateAudio });
+    },
+    job: queued("art-2"),
+  },
+  {
+    name: "a markdown Article is uploaded",
+    useAdd: () => {
+      const { mutateAsync } = useUploadArticleMarkdown();
+      return (generateAudio) => mutateAsync({ file: new File(["# B"], "b.md"), generateAudio });
+    },
+    job: queued("art-2"),
+  },
+  {
+    name: "YouTube Transcriptions are added",
+    useAdd: () => {
+      const { mutateAsync } = useAddTranscriptions();
+      return (generateAudio) =>
+        mutateAsync({ urls: ["https://youtu.be/x"], channelId: "ch-1", generateAudio });
+    },
+    job: { ...queued("yt-1"), source_type: "transcription" },
+  },
+];
+
 describe("add with audio", () => {
-  function renderAddByLink() {
-    return renderHook(
-      () => ({ lookup: useAudioJobLookup(), create: useCreateArticleByLink() }),
-      { wrapper: createWrapper() },
-    );
+  function renderAdd(useAdd: () => (generateAudio: boolean) => Promise<unknown>) {
+    return renderHook(() => ({ lookup: useAudioJobLookup(), add: useAdd() }), {
+      wrapper: createWrapper(),
+    });
   }
 
-  it("fetches the jobs list right away when an Article is added with Generate audio ticked", async () => {
-    const { result } = renderAddByLink();
-    await waitFor(() => expect(jobsCalls()).toBe(1));
+  it.each(ADD_PATHS)(
+    "fetches the jobs list right away when $name with Generate audio ticked",
+    async ({ useAdd, job }) => {
+      const { result } = renderAdd(useAdd);
+      await waitFor(() => expect(jobsCalls()).toBe(1));
 
-    server.jobs = [queued("art-2")];
-    await act(() =>
-      result.current.create.mutateAsync({ url: "https://example.com/b", generateAudio: true }),
-    );
+      server.jobs = [job];
+      await act(() => result.current.add(true));
 
-    await waitFor(() => expect(jobsCalls()).toBe(2));
-    await waitFor(() => expect(result.current.lookup("article", "art-2")?.state).toBe("queued"));
-  });
+      await waitFor(() => expect(jobsCalls()).toBe(2));
+      await waitFor(() =>
+        expect(result.current.lookup(job.source_type, job.source_id)?.state).toBe("queued"),
+      );
+    },
+  );
 
-  it("leaves the jobs list alone when Generate audio is not ticked", async () => {
-    const { result } = renderAddByLink();
-    await waitFor(() => expect(jobsCalls()).toBe(1));
+  it.each(ADD_PATHS)(
+    "leaves the jobs list alone when $name with Generate audio not ticked",
+    async ({ useAdd }) => {
+      const { result } = renderAdd(useAdd);
+      await waitFor(() => expect(jobsCalls()).toBe(1));
 
-    await act(() =>
-      result.current.create.mutateAsync({ url: "https://example.com/b", generateAudio: false }),
-    );
+      await act(() => result.current.add(false));
 
-    expect(jobsCalls()).toBe(1);
-  });
+      expect(jobsCalls()).toBe(1);
+    },
+  );
 });
