@@ -5,36 +5,11 @@
  * and the API both mean it reads it from this module, never from the browser
  * zone or from `toISOString`.
  */
+import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 
 const MERIDIANO_ZONE = "America/Sao_Paulo";
-
-const wallClockFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: MERIDIANO_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
-
-type WallClockPart = "year" | "month" | "day" | "hour" | "minute" | "second";
-
-/** The Sao Paulo wall-clock fields `instant` falls on, each already zero padded. */
-function wallClockParts(instant: Date): Record<WallClockPart, string> {
-  const parts = wallClockFormat.formatToParts(instant);
-  const part = (type: WallClockPart) => parts.find((p) => p.type === type)?.value ?? "";
-  return {
-    year: part("year"),
-    month: part("month"),
-    day: part("day"),
-    hour: part("hour"),
-    minute: part("minute"),
-    second: part("second"),
-  };
-}
+const inMeridianoZone = tz(MERIDIANO_ZONE);
 
 /** Noon on the given calendar day as a local `Date`, clear of any local DST jump. */
 function localNoon(year: number, month: number, day: number): Date {
@@ -47,8 +22,8 @@ function localNoon(year: number, month: number, day: number): Date {
  * own getters, and noon keeps them clear of any local DST jump.
  */
 export function meridianoDay(instant: Date): Date {
-  const { year, month, day } = wallClockParts(instant);
-  return localNoon(Number(year), Number(month), Number(day));
+  const saoPaulo = inMeridianoZone(instant);
+  return localNoon(saoPaulo.getFullYear(), saoPaulo.getMonth() + 1, saoPaulo.getDate());
 }
 
 /**
@@ -56,8 +31,7 @@ export function meridianoDay(instant: Date): Date {
  * the API both take.
  */
 export function meridianoDayString(instant: Date): string {
-  const { year, month, day } = wallClockParts(instant);
-  return `${year}-${month}-${day}`;
+  return format(instant, "yyyy-MM-dd", { in: inMeridianoZone });
 }
 
 /**
@@ -67,19 +41,6 @@ export function meridianoDayString(instant: Date): string {
  */
 export function localDayString(day: Date): string {
   return format(day, "yyyy-MM-dd");
-}
-
-/** The Sao Paulo wall-clock date and time `instant` falls on, as a local `Date`. */
-function meridianoWallClock(instant: Date): Date {
-  const { year, month, day, hour, minute, second } = wallClockParts(instant);
-  return new Date(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-    Number(second),
-  );
 }
 
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -122,5 +83,5 @@ export function formatMeridiano(value: string | null | undefined, pattern: strin
   }
   const instant = parseInstant(value);
   if (Number.isNaN(instant.getTime())) return "";
-  return format(meridianoWallClock(instant), pattern);
+  return format(instant, pattern, { in: inMeridianoZone });
 }
