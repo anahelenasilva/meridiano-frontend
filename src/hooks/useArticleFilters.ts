@@ -1,7 +1,7 @@
 import { usePageParam } from "@/hooks/usePageParam";
 import type { ArchiveScope, ArticlesQueryParams } from "@/types";
-import { meridianoDay } from "@/utils/meridiano-day";
-import { format, subDays, subMonths, subWeeks } from "date-fns";
+import { localDayString, meridianoDay } from "@/utils/meridiano-day";
+import { subDays, subMonths, subWeeks } from "date-fns";
 import { useSearchParams } from "react-router";
 
 export const DATE_PRESETS = ["yesterday", "week", "30d", "3m"] as const;
@@ -31,16 +31,14 @@ const DEFAULTS: ArticleFilterValues = {
   endDate: "",
 };
 
-const fmt = (d: Date) => format(d, "yyyy-MM-dd");
-
 type DateWindow = { startDate: string; endDate: string };
 
 /** One calendar day: both bounds are that day. */
-const calendarDay = (day: Date): DateWindow => ({ startDate: fmt(day), endDate: fmt(day) });
+const calendarDay = (day: Date): DateWindow => ({ startDate: localDayString(day), endDate: localDayString(day) });
 /** A window that ends today and reaches back to `start`. */
 const trailing = (start: Date, today: Date): DateWindow => ({
-  startDate: fmt(start),
-  endDate: fmt(today),
+  startDate: localDayString(start),
+  endDate: localDayString(today),
 });
 
 // Each preset names both of its bounds, so a new one has to pick an end date

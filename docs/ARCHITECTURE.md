@@ -11,6 +11,7 @@
 - [Contexts](#contexts)
 - [Routing and the auth gate](#routing-and-the-auth-gate)
 - [Testing](#testing)
+- [Rules](#rules)
 - [Design decisions](#design-decisions)
 
 ---
@@ -165,16 +166,31 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 | Playwright            | End-to-end tests in `e2e/`     |
 
 - Tests sit next to the module they cover as `<module>.test.ts(x)`.
-- Tests of repo-root config, which Vitest's `src/**` include cannot reach, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs`.
+- Tests of modules outside `src/`, which Vitest's `src/**` include cannot reach, live in `src/test/`: repo-root config, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs` and `src/test/eslint-guardrails.test.ts` for `eslint.config.mjs`, and e2e helpers such as `e2e/sign-in.mjs`. Never as `e2e/*.test.ts`, because Playwright's default `testMatch` would run it.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the e2e `setup` project and the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes each caller's storage-state file. `E2E_FRESH_LOGIN=1 pnpm test:e2e` skips the cache. `e2e/login.spec.ts` is the one test of the login form.
 
+- `pnpm typecheck` also type-checks `e2e/` and `playwright.config.ts` through `e2e/tsconfig.json`.
+
 ```bash
 pnpm test        # Vitest, single run
 pnpm test:e2e    # Playwright, starts the frontend and the backend
 ```
+
+---
+
+## Rules
+
+`pnpm lint` enforces two of them: a date a person reads is formatted through `src/utils/meridiano-day.ts` (no `format` from `date-fns`, no `toLocale*String()` elsewhere in `src/`), and a bare read of a browser global that looks like a local, such as `status` or `event`, fails. The rules below need a reviewer.
+
+1. An async result (a mutation's `onSuccess`, or an awaited `mutateAsync`) never replaces state the user changed while it ran, because the user's edit is newer than the request that just finished.
+2. A domain value that has a named type is passed as that type, not as a boolean or an inline string union, because the named type is the one place a new value gets added, e.g. `SourceType` in `src/types/index.ts`, `ArchiveScope`.
+3. A helper with no React in it (a URL or string builder) lives in `src/utils/`, not in a hook module, because a component should not import a hook module only for a helper.
+4. Behaviour tested at a hook is not tested again through the page, apart from one test that checks the page wires the hook in, because a second copy has to change with every hook change and proves nothing new.
+5. An e2e step that navigates waits for the new URL, or an element only that page has, before it asserts on the next page, because otherwise the assertion can pass or fail on the page being left.
+6. Unit tests of modules outside `src/` live in `src/test/`, because Vitest only includes `src/**` and Playwright's default `testMatch` would run `e2e/*.test.ts`.
 
 ---
 
