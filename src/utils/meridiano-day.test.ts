@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pinZone } from "@/test/pin-zone";
-import { formatMeridiano, meridianoDay, meridianoDayString } from "./meridiano-day";
+import { formatMeridiano, localDayString, meridianoDay, meridianoDayString } from "./meridiano-day";
 
 // 22:00 on 2026-10-25 in Sao Paulo, already 2026-10-26 in UTC and in Lisbon.
 // Any instant inside the last three hours of a Brazilian day splits the two
@@ -58,5 +58,16 @@ describe("formatMeridiano", () => {
 
   it("returns an empty string for an unreadable value", () => {
     expect(formatMeridiano("not a date", "MMM d, yyyy")).toBe("");
+  });
+});
+
+describe("localDayString", () => {
+  pinZone("Europe/Lisbon");
+
+  it("writes a local day as yyyy-MM-dd from its own calendar fields, not from UTC", () => {
+    // Lisbon is UTC+1 in April, so 00:30 local on Apr 1 is still Mar 31 in
+    // UTC.
+    expect(localDayString(new Date(2026, 3, 1, 0, 30))).toBe("2026-04-01");
+    expect(localDayString(meridianoDay(LATE_ON_OCT_25_IN_SAO_PAULO))).toBe("2026-10-25");
   });
 });

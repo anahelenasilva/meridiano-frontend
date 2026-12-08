@@ -60,6 +60,15 @@ export function meridianoDayString(instant: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * The `yyyy-MM-dd` of a day already held as a local `Date`, such as one
+ * `meridianoDay` returned or calendar arithmetic on it, for a date input or an
+ * API date filter.
+ */
+export function localDayString(day: Date): string {
+  return format(day, "yyyy-MM-dd");
+}
+
 /** The Sao Paulo wall-clock date and time `instant` falls on, as a local `Date`. */
 function meridianoWallClock(instant: Date): Date {
   const { year, month, day, hour, minute, second } = wallClockParts(instant);
