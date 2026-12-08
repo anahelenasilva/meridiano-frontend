@@ -37,7 +37,7 @@
 Server data moves through three layers:
 
 1. **Pages** (`src/pages/`) render a route. They read and change server data through query hooks, and keep UI state in `useState` or the URL.
-2. **Query hooks** (`src/hooks/useApi.ts`) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation.
+2. **Query hooks** (`src/hooks/useApi.ts`, plus `src/hooks/useAudioGenerationJobs.ts` for Audio Generation Jobs) wrap each endpoint in a TanStack Query `useQuery` or `useMutation`. They own query keys and the cache updates after a mutation.
 3. **The fetch wrapper** (`src/services/api.ts`) holds `apiFetch` and one typed function per endpoint. It adds the bearer token, parses JSON and turns error responses into thrown errors.
 
 Components in `src/components/` follow the same rule as pages and call query hooks, not the fetch wrapper. `AuthContext` and `useAudioGenerationJobs` (Audio Generation Job tracking: the jobs query, its polling rule and what refreshes when a job finishes) are the two other callers of the wrapper.
@@ -52,7 +52,7 @@ Components in `src/components/` follow the same rule as pages and call query hoo
 src/
 ├── pages/        ← one component per route
 ├── components/   ← shared components; ui/ holds the UI primitives
-├── hooks/        ← query hooks (useApi.ts) and other custom hooks
+├── hooks/        ← query hooks (useApi.ts, useAudioGenerationJobs.ts) and other custom hooks
 ├── services/     ← api.ts, the fetch wrapper and endpoint functions
 ├── contexts/     ← AuthContext, ThemeContext
 ├── types/        ← api.ts is generated from the backend OpenAPI spec
@@ -67,7 +67,7 @@ src/
 
 ```text
 Page or component
-  → query hook in src/hooks/useApi.ts (useQuery / useMutation)
+  → query hook in src/hooks/ (useQuery / useMutation)
     → endpoint function in src/services/api.ts
       → apiFetch (base URL, bearer token, JSON parsing, error handling)
         → backend REST API
@@ -87,6 +87,13 @@ Page or component
 - Query keys name the resource and its params, e.g. `["articles", params]` or `["article", id, includeAudio]`.
 - Mutations update or invalidate the affected queries once they succeed.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
+
+### Audio Generation Job tracking (`src/hooks/useAudioGenerationJobs.ts`)
+
+- It owns the jobs query (`["audio-jobs"]`) and every request that queues audio from a detail page. Callers use `useAudioGenerationJob` on a detail page, `useAudioJobLookup` on a list page, `useFollowAudioJobs` on a page that only shows Audio Summaries, and `notifyAudioQueued` in a mutation that queues audio at ingestion.
+- It polls every 2 seconds while a job is `queued` or `generating`, and stops when the list is empty or holds only `failed` jobs.
+- The backend never reports `completed`. The module watches a source from when it queues audio for it or sees it in flight, and treats the source as finished when a later jobs fetch has no in-flight job for it. It then invalidates that source's detail query, its list and the Audio Library.
+- The watch list sits in a module-level `WeakMap` keyed by `QueryClient`. It is bookkeeping for the jobs query, not app state, so the app has one per query client and each test gets a fresh one.
 
 ### State
 
