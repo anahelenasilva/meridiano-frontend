@@ -171,8 +171,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the e2e `setup` project and the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes each caller's storage-state file. `E2E_FRESH_LOGIN=1 pnpm test:e2e` skips the cache. `e2e/login.spec.ts` is the one test of the login form.
-
-- `pnpm typecheck` also type-checks `e2e/` and `playwright.config.ts` through `e2e/tsconfig.json`.
+- `pnpm typecheck` also type-checks the TypeScript in `e2e/` and `playwright.config.ts` through `e2e/tsconfig.json`. `e2e/sign-in.mjs` is checked only through its `e2e/sign-in.d.mts` declaration, which shadows it.
 
 ```bash
 pnpm test        # Vitest, single run
@@ -183,7 +182,7 @@ pnpm test:e2e    # Playwright, starts the frontend and the backend
 
 ## Rules
 
-`pnpm lint` enforces two of them: a date a person reads is formatted through `src/utils/meridiano-day.ts` (no `format` from `date-fns`, no `toLocale*String()` elsewhere in `src/`), and a bare read of a browser global that looks like a local, such as `status` or `event`, fails. The rules below need a reviewer.
+`pnpm lint` enforces two rules in `src/`: a date a person reads is formatted through `src/utils/meridiano-day.ts` (no `format` from `date-fns`, no `new Intl.DateTimeFormat` and no `toLocale*String()` elsewhere; a number goes through `Intl.NumberFormat`), and a bare read of a browser global that looks like a local, such as `status` or `event`, fails. The rules below need a reviewer.
 
 1. An async result (a mutation's `onSuccess`, or an awaited `mutateAsync`) never replaces state the user changed while it ran, because the user's edit is newer than the request that just finished.
 2. A domain value that has a named type is passed as that type, not as a boolean or an inline string union, because the named type is the one place a new value gets added, e.g. `SourceType` in `src/types/index.ts`, `ArchiveScope`.
