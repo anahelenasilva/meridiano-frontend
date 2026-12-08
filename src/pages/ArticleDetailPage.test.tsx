@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { toast } from '@/utils/toast';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { pinZone } from '@/test/pin-zone';
-import type { Article, ArticleDetailResponse } from '@/types';
+import type { AudioJob, Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
 
 const mockGenerateAudio = vi.fn();
@@ -34,10 +35,8 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
   return {
   useArticles: actual.useArticles,
   useRelatedArticles: actual.useRelatedArticles,
-  useArticle: () => ({
-    data: mockArticleData,
-    isLoading: false,
-  }),
+  useArticle: (id: string | undefined) =>
+    useRealAudio ? actual.useArticle(id) : { data: mockArticleData, isLoading: false },
   useBookmarkCheck: () => ({ data: { bookmarked: mockBookmarked } }),
   useToggleBookmark: () => ({
     add: { mutate: vi.fn() },
@@ -48,16 +47,29 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: vi.fn() }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
+  // Used by the Edit Article form.
   useProfiles: () => ({ data: ['default'] }),
   useUpdateArticle: () => ({ mutate: vi.fn(), isPending: false }),
   };
 });
 
-vi.mock('@/hooks/useAudioGeneration', () => ({
-  useAudioGeneration: () => ({
-    generateAudio: mockGenerateAudio,
-    isGenerating: false,
-  }),
+let mockAudioJob: AudioJob | undefined;
+
+// The flow test at the bottom runs the real hooks against a stubbed fetch.
+let useRealAudio = false;
+
+vi.mock('@/hooks/useAudioGenerationJobs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useAudioGenerationJobs')>();
+  return {
+    useAudioGenerationJob: (options: Parameters<typeof actual.useAudioGenerationJob>[0]) =>
+      useRealAudio
+        ? actual.useAudioGenerationJob(options)
+        : { job: mockAudioJob, generate: mockGenerateAudio, isRequesting: false },
+  };
+});
+
+vi.mock('@/utils/toast', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
 function renderWithProviders(url = '/articles/art-1') {
@@ -102,6 +114,7 @@ function articleFixture(id: string): Article {
 describe('ArticleDetailPage audio section (AC3, AC5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAudioJob = undefined;
     mockArticleData = {
       article: {
         id: 'art-1',
@@ -137,6 +150,37 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
     expect(screen.queryByText(/listen to article/i)).not.toBeInTheDocument();
   });
 
+  it('shows Queued with Generate Audio unavailable while the job is queued', () => {
+    mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'queued', error: null };
+    renderWithProviders();
+    expect(screen.getByRole('status')).toHaveTextContent(/queued/i);
+    expect(screen.getByRole('button', { name: /generate audio/i })).toBeDisabled();
+  });
+
+  it('shows Generating with Generate Audio unavailable while the job runs', () => {
+    mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'generating', error: null };
+    renderWithProviders();
+    expect(screen.getByRole('status')).toHaveTextContent(/generating/i);
+    expect(screen.getByRole('button', { name: /generate audio/i })).toBeDisabled();
+  });
+
+  it('shows the error and a Retry button that queues the job again when the job failed', () => {
+    mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'failed', error: 'TTS quota exceeded' };
+    renderWithProviders();
+    expect(screen.getByRole('alert')).toHaveTextContent('TTS quota exceeded');
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(mockGenerateAudio).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the player over a stale job when the Audio Summary exists', () => {
+    mockArticleData.article.audio = { id: 'a1', presigned_url: 'https://example.com/audio.mp3', duration: 120 };
+    mockAudioJob = { source_type: 'article', source_id: 'art-1', state: 'failed', error: 'old' };
+    renderWithProviders();
+    expect(screen.getByText(/listen to article/i)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
+  });
+
   it('shows audio player with playable URL when audio exists (AC3, AC5)', () => {
     mockArticleData.article.audio = {
       id: 'a1',
@@ -167,6 +211,7 @@ describe('ArticleDetailPage audio section (AC3, AC5)', () => {
 describe('ArticleDetailPage cover and bookmark icon', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAudioJob = undefined;
     mockBookmarked = false;
     mockArticleData = {
       article: {
@@ -247,6 +292,7 @@ function listResponse(url: string) {
 describe('ArticleDetailPage prev/next rail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAudioJob = undefined;
     mockBookmarked = false;
     fetchMock.mockImplementation(async (url: string) => jsonResponse(listResponse(url)));
   });
@@ -311,6 +357,60 @@ describe('ArticleDetailPage "More in <category>"', () => {
     expect(screen.queryByRole('heading', { name: /more in/i })).toBeNull();
     const requests = fetchMock.mock.calls.map(([url]) => new URL(String(url), 'http://localhost'));
     expect(requests.some((u) => u.searchParams.has('category'))).toBe(false);
+  });
+});
+
+describe('ArticleDetailPage follows its Audio Generation Job without a reload', () => {
+  let stage: 'none' | 'queued' | 'generating' | 'done' = 'none';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAudioJob = undefined;
+    useRealAudio = true;
+    stage = 'none';
+    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
+      const method = (options.method || 'GET').toUpperCase();
+      const json = (body: unknown) => Promise.resolve(jsonResponse(body));
+      if (method === 'POST' && url.includes('/api/articles/art-1/audio')) {
+        stage = 'queued';
+        return json({ jobId: 'j1', message: 'queued' });
+      }
+      if (url.includes('/api/audio/jobs')) {
+        const inFlight = stage === 'queued' || stage === 'generating';
+        return json({
+          jobs: inFlight ? [{ source_type: 'article', source_id: 'art-1', state: stage, error: null }] : [],
+        });
+      }
+      if (method === 'GET' && url.includes('/api/articles/art-1?')) {
+        return json({ article: { ...mockArticleData.article, audio: stage === 'done' ? { id: 'a1', presigned_url: 'https://example.com/new.mp3', duration: 60 } : null } });
+      }
+      return json({});
+    });
+  });
+
+  afterEach(() => {
+    useRealAudio = false;
+    vi.useRealTimers();
+  });
+
+  it('shows Queued, then Generating, then the player after Generate Audio', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderWithProviders();
+
+    fireEvent.click(await screen.findByRole('button', { name: /generate audio/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/queued/i);
+    expect(screen.getByRole('button', { name: /generate audio/i })).toBeDisabled();
+    expect(vi.mocked(toast.success).mock.calls[0]?.[0]).not.toMatch(/refresh/i);
+
+    stage = 'generating';
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(await screen.findByText('Generating')).toBeInTheDocument();
+
+    stage = 'done';
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(await screen.findByText(/listen to article/i)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
 

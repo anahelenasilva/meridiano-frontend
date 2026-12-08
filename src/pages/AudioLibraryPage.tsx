@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import PageNav from "@/components/PageNav";
 import { useAudioLibrary } from "@/hooks/useApi";
+import { useFollowAudioJobs } from "@/hooks/useAudioGenerationJobs";
 import type { AudioData, AudioLibraryItem } from "@/types";
 import { formatMeridiano } from "@/utils/meridiano-day";
 import { Headphones, Loader2 } from "lucide-react";
@@ -28,6 +29,7 @@ function sourceHref(item: AudioLibraryItem): string {
 export default function AudioLibraryPage() {
   const [page, setPage] = useState(1);
   const { data, isLoading, error } = useAudioLibrary({ page, perPage: 20 });
+  useFollowAudioJobs();
 
   if (error) {
     return (

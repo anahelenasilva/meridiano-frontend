@@ -9,7 +9,7 @@ import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { useArticle, useBookmarkCheck, useRelatedArticles, useToggleBookmark } from "@/hooks/useApi";
 import { useArticleNeighbours } from "@/hooks/useArticleNeighbours";
-import { useAudioGeneration } from "@/hooks/useAudioGeneration";
+import { useAudioGenerationJob } from "@/hooks/useAudioGenerationJobs";
 import { formatMeridiano } from "@/utils/meridiano-day";
 import DOMPurify from "dompurify";
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Loader2, Pencil } from "lucide-react";
@@ -25,7 +25,7 @@ export default function ArticleDetail() {
   const { data: bookmarkStatus } = useBookmarkCheck(id);
   const { add, remove } = useToggleBookmark();
   const isBookmarked = bookmarkStatus?.bookmarked ?? false;
-  const { generateAudio, isGenerating } = useAudioGeneration({
+  const { job: audioJob, generate: generateAudio, isRequesting } = useAudioGenerationJob({
     sourceType: "article",
     sourceId: id,
   });
@@ -180,8 +180,9 @@ export default function ArticleDetail() {
 
         <AudioSection
           audio={audio}
+          job={audioJob}
           onGenerate={generateAudio}
-          isGenerating={isGenerating}
+          isRequesting={isRequesting}
           sectionLabel="Listen to article"
           className="mb-4"
         />
