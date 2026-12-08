@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import ArticlesPage from "./ArticlesPage";
 import { ARTICLE_CATEGORIES } from "@/constants/categories";
 import { pinZone } from "@/test/pin-zone";
 import { toast } from "@/utils/toast";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/utils/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -28,16 +30,6 @@ beforeEach(() => {
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 function article(overrides: Partial<{
   id: string;
@@ -76,36 +68,19 @@ function articlesResponse(articles: ReturnType<typeof article>[]) {
   };
 }
 
-function installFetchRoutes(
-  overrides: Partial<Record<string, (url: string) => Promise<Response>>> = {},
+function stubArticlesApi(
+  overrides: Partial<Record<"list" | "audioJobs", (url: string) => Promise<Response>>> = {},
 ) {
-  fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-    const method = (options.method || "GET").toUpperCase();
-    if (method === "GET" && url.includes("/api/articles")) {
-      return overrides.list?.(url) ?? Promise.resolve(jsonResponse(articlesResponse([article()])));
-    }
-    if (method === "GET" && url.includes("/api/profiles")) {
-      return Promise.resolve(jsonResponse([]));
-    }
-    if (method === "GET" && url.includes("/api/briefings")) {
-      return Promise.resolve(jsonResponse({ briefings: [], total: 0 }));
-    }
-    if (method === "GET" && url.includes("/api/audio/jobs")) {
-      return overrides.audioJobs?.(url) ?? Promise.resolve(jsonResponse({ jobs: [] }));
-    }
-    return Promise.resolve(jsonResponse({}));
+  installFetchRoutes(fetchMock, {
+    "GET /api/articles": (url) => overrides.list?.(url) ?? jsonResponse(articlesResponse([article()])),
+    "GET /api/profiles": () => jsonResponse([]),
+    "GET /api/briefings": () => jsonResponse({ briefings: [], total: 0 }),
+    "GET /api/audio/jobs": (url) => overrides.audioJobs?.(url) ?? jsonResponse({ jobs: [] }),
   });
 }
 
 function renderPage(archiveScope?: "active" | "archived", url = "/articles") {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[url]}>
-        <ArticlesPage archiveScope={archiveScope} />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<ArticlesPage archiveScope={archiveScope} />, url);
 }
 
 describe("ArticlesPage audio badge", () => {
@@ -114,7 +89,7 @@ describe("ArticlesPage audio badge", () => {
   });
 
   it("shows 'Audio' for an article with has_audio true, regardless of job data", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () => Promise.resolve(jsonResponse(articlesResponse([article({ has_audio: true })]))),
       audioJobs: () =>
         Promise.resolve(
@@ -129,7 +104,7 @@ describe("ArticlesPage audio badge", () => {
   });
 
   it("shows 'Generating' for an article with an active job and no persisted audio", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       audioJobs: () =>
         Promise.resolve(
           jsonResponse({ jobs: [{ source_type: "article", source_id: "art-1", state: "generating", error: null }] }),
@@ -142,7 +117,7 @@ describe("ArticlesPage audio badge", () => {
   });
 
   it("shows 'Failed' for an article with a failed job and no persisted audio", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       audioJobs: () =>
         Promise.resolve(
           jsonResponse({ jobs: [{ source_type: "article", source_id: "art-1", state: "failed", error: "boom" }] }),
@@ -155,7 +130,7 @@ describe("ArticlesPage audio badge", () => {
   });
 
   it("renders no badge for an article with no audio and no job", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
@@ -168,7 +143,7 @@ describe("ArticlesPage audio badge", () => {
   // The badge sits next to the card's stretched link rather than inside it,
   // so the route is read off the link the badge shares a card with.
   it("sits on a card whose link points at the article's detail route", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       audioJobs: () =>
         Promise.resolve(
           jsonResponse({ jobs: [{ source_type: "article", source_id: "art-1", state: "queued", error: null }] }),
@@ -184,7 +159,7 @@ describe("ArticlesPage audio badge", () => {
   });
 
   it("keeps the badge state correct after a page change, driven by the new list response", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () => Promise.resolve(jsonResponse(articlesResponse([article({ id: "art-2", title: "Article Two", has_audio: true })]))),
     });
     renderPage();
@@ -194,7 +169,7 @@ describe("ArticlesPage audio badge", () => {
   });
 
   it("fetches /api/audio/jobs once for the whole list, not once per row", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(
           jsonResponse(articlesResponse([article({ id: "art-1" }), article({ id: "art-2", title: "Article Two" })])),
@@ -214,7 +189,7 @@ describe("ArticlesPage audio badge", () => {
     vi.useFakeTimers();
     try {
       let call = 0;
-      installFetchRoutes({
+      stubArticlesApi({
         audioJobs: () => {
           call += 1;
           return Promise.resolve(
@@ -253,7 +228,7 @@ describe("ArticlesPage follows Audio Generation Jobs without a reload", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       let stage: "queued" | "generating" | "done" = "queued";
-      installFetchRoutes({
+      stubArticlesApi({
         list: () =>
           Promise.resolve(jsonResponse(articlesResponse([article({ has_audio: stage === "done" })]))),
         audioJobs: () =>
@@ -390,7 +365,7 @@ describe("ArticlesPage bookmark state", () => {
     );
 
   it("shows the filled icon for an article the list reports as bookmarked", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(jsonResponse(articlesResponse([article({ is_bookmarked: true })]))),
     });
@@ -401,7 +376,7 @@ describe("ArticlesPage bookmark state", () => {
   });
 
   it("shows the empty icon for an article the list reports as not bookmarked", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(jsonResponse(articlesResponse([article({ is_bookmarked: false })]))),
     });
@@ -416,7 +391,7 @@ describe("ArticlesPage bookmark state", () => {
   // /api/bookmarks, so an article bookmarked past the 100th looked unbookmarked
   // and the toggle added it again instead of removing it.
   it("removes the bookmark of a bookmarked article instead of adding it again", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(jsonResponse(articlesResponse([article({ is_bookmarked: true })]))),
     });
@@ -431,7 +406,7 @@ describe("ArticlesPage bookmark state", () => {
   });
 
   it("adds the bookmark of an unbookmarked article", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     const { container } = renderPage();
 
     await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
@@ -445,7 +420,7 @@ describe("ArticlesPage bookmark state", () => {
   // so without it the icon keeps the state the first response carried.
   it("switches the icon after a toggle, off the refetched articles list", async () => {
     let listCall = 0;
-    installFetchRoutes({
+    stubArticlesApi({
       list: () => {
         listCall += 1;
         return Promise.resolve(
@@ -462,7 +437,7 @@ describe("ArticlesPage bookmark state", () => {
   });
 
   it("asks for no page of /api/bookmarks", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
@@ -476,7 +451,7 @@ describe("ArticlesPage source filter", () => {
   });
 
   it("offers the sources the API returns and requests the picked one", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(
           jsonResponse({
@@ -508,7 +483,7 @@ describe("ArticlesPage category filter", () => {
   });
 
   it("lists every category even when this page of articles only has one", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(jsonResponse(articlesResponse([article({ categories: ["news"] })]))),
     });
@@ -535,7 +510,7 @@ describe("ArticlesPage filters in the URL", () => {
       .filter((url): url is string => typeof url === "string" && url.includes("/api/articles?"));
 
   it("requests the filters and page the URL holds", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage(undefined, "/articles?feedSource=Will+Larson&page=3");
 
     await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
@@ -544,7 +519,7 @@ describe("ArticlesPage filters in the URL", () => {
   });
 
   it("goes back to page 1 when a filter changes", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(
           jsonResponse({ ...articlesResponse([article()]), available_sources: ["Will Larson"] }),
@@ -573,7 +548,7 @@ describe("ArticlesPage archive view", () => {
   });
 
   it("requests the active scope by default", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
@@ -585,7 +560,7 @@ describe("ArticlesPage archive view", () => {
   });
 
   it("requests the archived scope and titles the page Archive", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage("archived");
 
     await waitFor(() => expect(screen.getByText("Archive")).toBeInTheDocument());
@@ -598,7 +573,7 @@ describe("ArticlesPage archive view", () => {
   });
 
   it("removes the card immediately when an article is archived", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(
           jsonResponse(
@@ -630,7 +605,7 @@ describe("ArticlesPage archive view", () => {
   });
 
   it("fires the success toast even though the optimistic update unmounts the button before the request settles", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(
           jsonResponse(
@@ -670,7 +645,7 @@ describe("ArticlesPage archive view", () => {
   });
 
   it("puts the card back when the archive request fails", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
@@ -683,7 +658,7 @@ describe("ArticlesPage archive view", () => {
         // promise lets both land in the same tick, so the intermediate
         // "removed" assertion below would never actually get to see it.
         return new Promise((resolve) =>
-          setTimeout(() => resolve(jsonResponse({ message: "boom" }, false, 500)), 20),
+          setTimeout(() => resolve(jsonResponse({ message: "boom" }, 500)), 20),
         );
       }
       if (method === "GET" && url.includes("/api/articles")) {
@@ -781,7 +756,7 @@ describe("ArticlesPage page past the end of the list", () => {
   it("settles on the last page when the URL asks for one past the end", async () => {
     // 20 articles, so the ?page=2 the user was on after archiving the 21st is
     // empty and the pager has hidden itself.
-    installFetchRoutes({ list: pagedList(() => 20) });
+    stubArticlesApi({ list: pagedList(() => 20) });
     const view = renderList("/articles?page=2");
 
     await waitFor(() => expect(screen.getByText("Article 1")).toBeInTheDocument());
@@ -789,7 +764,7 @@ describe("ArticlesPage page past the end of the list", () => {
   });
 
   it("replaces the out-of-range entry, so Back leaves the list", async () => {
-    installFetchRoutes({ list: pagedList(() => 20) });
+    stubArticlesApi({ list: pagedList(() => 20) });
     const view = renderList("/articles?page=2");
     await waitFor(() => expect(screen.getByText("Article 1")).toBeInTheDocument());
 
@@ -801,7 +776,7 @@ describe("ArticlesPage page past the end of the list", () => {
   });
 
   it("settles the Archive view the same way", async () => {
-    installFetchRoutes({ list: pagedList(() => 20) });
+    stubArticlesApi({ list: pagedList(() => 20) });
     const view = renderList("/archive?page=2", "archived");
 
     await waitFor(() => expect(screen.getByText("Article 1")).toBeInTheDocument());
@@ -809,7 +784,7 @@ describe("ArticlesPage page past the end of the list", () => {
   });
 
   it("holds the page when nothing matches at all, rather than asking for page 0", async () => {
-    installFetchRoutes({ list: pagedList(() => 0) });
+    stubArticlesApi({ list: pagedList(() => 0) });
     const view = renderList("/articles?page=2");
 
     await waitFor(() => expect(screen.getByText("No articles found.")).toBeInTheDocument());
@@ -818,7 +793,7 @@ describe("ArticlesPage page past the end of the list", () => {
   });
 
   it("leaves a page that is within range alone", async () => {
-    installFetchRoutes({ list: pagedList(() => 50) });
+    stubArticlesApi({ list: pagedList(() => 50) });
     const view = renderList("/articles?page=2");
 
     await waitFor(() => expect(screen.getByText("Article 21")).toBeInTheDocument());
@@ -826,7 +801,7 @@ describe("ArticlesPage page past the end of the list", () => {
   });
 
   it("counts from 0 rather than backwards when the list is empty", async () => {
-    installFetchRoutes({ list: pagedList(() => 0) });
+    stubArticlesApi({ list: pagedList(() => 0) });
     renderList("/articles");
 
     await waitFor(() =>
@@ -841,7 +816,7 @@ describe("ArticlesPage card links carry the list context", () => {
   });
 
   it("links each card to the detail page with the list's filters, sort and page", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage(undefined, "/articles?category=Tech&direction=asc&page=2");
 
     expect(await screen.findByRole("link", { name: "Article One" })).toHaveAttribute(
@@ -851,7 +826,7 @@ describe("ArticlesPage card links carry the list context", () => {
   });
 
   it("links an Archive card to the detail page with the Archive scope", async () => {
-    installFetchRoutes();
+    stubArticlesApi();
     renderPage("archived", "/archive");
 
     expect(await screen.findByRole("link", { name: "Article One" })).toHaveAttribute(
@@ -871,7 +846,7 @@ describe("ArticlesPage card date", () => {
   });
 
   it("shows the Meridiano Day an Article was published on, not the browser's day", async () => {
-    installFetchRoutes({
+    stubArticlesApi({
       list: () =>
         Promise.resolve(
           jsonResponse(articlesResponse([article({ published_date: "2026-10-26T01:00:00Z" })])),

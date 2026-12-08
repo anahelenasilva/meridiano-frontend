@@ -1,49 +1,26 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pinZone } from "@/test/pin-zone";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import BriefingsPage from "./BriefingsPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-function jsonResponse(body: unknown) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: "OK",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
-
-function installFetchRoutes(generatedAt: string) {
-  fetchMock.mockImplementation((url: string) => {
-    if (url.includes("/api/briefings")) {
-      return Promise.resolve(
-        jsonResponse({
-          briefings: [{ id: "b1", generated_at: generatedAt, feed_profile: "technology" }],
-          total: 1,
-        }),
-      );
-    }
-    if (url.includes("/api/profiles")) {
-      return Promise.resolve(jsonResponse(["technology"]));
-    }
-    return Promise.resolve(jsonResponse({}));
+function stubBriefingsApi(generatedAt: string) {
+  installFetchRoutes(fetchMock, {
+    "/api/briefings": () =>
+      jsonResponse({
+        briefings: [{ id: "b1", generated_at: generatedAt, feed_profile: "technology" }],
+        total: 1,
+      }),
+    "/api/profiles": () => jsonResponse(["technology"]),
   });
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/briefings"]}>
-        <BriefingsPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<BriefingsPage />, "/briefings");
 }
 
 describe("BriefingsPage dates", () => {
@@ -56,14 +33,14 @@ describe("BriefingsPage dates", () => {
   });
 
   it("shows a Briefing's generated date and time on the Meridiano clock", async () => {
-    installFetchRoutes("2026-10-26T01:00:00Z");
+    stubBriefingsApi("2026-10-26T01:00:00Z");
     renderPage();
 
     expect(await screen.findByText("Oct 25, 2026 • 10:00 PM")).toBeInTheDocument();
   });
 
   it("names the same Meridiano Day in the Briefing's default title", async () => {
-    installFetchRoutes("2026-10-26T01:00:00Z");
+    stubBriefingsApi("2026-10-26T01:00:00Z");
     renderPage();
 
     expect(

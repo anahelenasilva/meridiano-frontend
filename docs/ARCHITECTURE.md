@@ -169,6 +169,8 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Tests of repo-root config, which Vitest's `src/**` include cannot reach, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs`.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
+- A test that stubs `fetch` imports `jsonResponse`, `emptyResponse` and `installFetchRoutes` from `src/test/fetch-stub.ts` instead of building its own response objects. `jsonResponse(body, status)` builds a JSON response; `emptyResponse(status)` builds one with no body, such as a 204; `installFetchRoutes(fetchMock, routes)` answers each request from a table keyed `"<METHOD> <url fragment>"`, first match wins, and answers anything unrouted with `{}`. A page test renders through `renderWithProviders(ui, url)` from `src/test/render-with-providers.tsx`, which supplies a fresh `QueryClientProvider` with retries off and a `MemoryRouter`; wrap the page in `<Routes>` when it reads route params. Keep a local `renderPage` only as a one-line call to it, or when the page needs other providers.
+- A page test that needs the real hooks gets its own file. Vitest applies `vi.mock` per file, so `ArticleDetailPage.audio-flow.test.tsx` runs the real hooks against a stubbed `fetch` while `ArticleDetailPage.test.tsx` keeps its mocked hooks. Do not switch one file between mocked and real hooks with a flag that the mock factories read.
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - The e2e suite needs no backend. `playwright.config.ts` starts only Vite, on its own port with `VITE_API_BASE_URL` set to that origin, so every API call is a same-origin `/api` request. The fixture in `e2e/fixtures.ts` answers each one from `e2e/mock-data.ts`, whose bodies are typed against the generated `src/types/api.ts` (or the app's own types in `src/types/` where the spec declares no body), and fails the test naming any `/api` request with no answer. A test adds or overrides answers with `api.answer(...)`. Signed-in projects load a fake session from `e2e/e2e-target.ts`; nothing logs in. `e2e/login.spec.ts` is the one test of the login form, with the login request mocked.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes the caller's storage-state file.
@@ -190,6 +192,10 @@ pnpm test:e2e    # Playwright, starts the frontend only and mocks /api
 | **Types generated from OpenAPI**        | `src/types/api.ts` comes from the backend spec, and CI catches drift.                                     |
 | **No client state library**             | Query cache, two contexts and the URL cover the state the app has.                                        |
 | **Dark theme via CSS class strategy**   | Tailwind's `dark:` variant on a `<html>` class, with `localStorage` and system preference for the choice. |
+
+### Runtime packages
+
+A PR may add a runtime package when the issue or spec asks for one, or when the package replaces code we wrote by hand and the PR body names what it replaces. If the issue or spec says not to add one, the PR adds none. If a package is then the only way to meet the issue, the PR says so in its body or in a PR comment, and Ana decides.
 
 ---
 

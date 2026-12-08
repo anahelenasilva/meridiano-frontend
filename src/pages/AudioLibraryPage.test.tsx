@@ -1,22 +1,12 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pinZone } from "@/test/pin-zone";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import AudioLibraryPage from "./AudioLibraryPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 function audioLibraryResponse(overrides: Partial<{
   audios: unknown[];
@@ -58,27 +48,17 @@ function audioLibraryResponse(overrides: Partial<{
   };
 }
 
-function installFetchRoutes(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
-  fetchMock.mockImplementation((url: string) => {
-    if (url.includes("/api/audio/jobs")) {
-      return overrides.jobs?.() ?? Promise.resolve(jsonResponse({ jobs: [] }));
-    }
-    if (url.includes("/api/audio")) {
-      return overrides.list?.() ?? Promise.resolve(jsonResponse(audioLibraryResponse()));
-    }
-    return Promise.resolve(jsonResponse({}));
+function stubAudioLibraryApi(
+  overrides: Partial<Record<"jobs" | "list", () => Promise<Response>>> = {},
+) {
+  installFetchRoutes(fetchMock, {
+    "/api/audio/jobs": () => overrides.jobs?.() ?? jsonResponse({ jobs: [] }),
+    "/api/audio": () => overrides.list?.() ?? jsonResponse(audioLibraryResponse()),
   });
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <AudioLibraryPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<AudioLibraryPage />);
 }
 
 describe("AudioLibraryPage", () => {
@@ -87,7 +67,7 @@ describe("AudioLibraryPage", () => {
   });
 
   it("renders each item's title, source label, and formatted date", async () => {
-    installFetchRoutes();
+    stubAudioLibraryApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("An Article")).toBeInTheDocument());
@@ -100,7 +80,7 @@ describe("AudioLibraryPage", () => {
   });
 
   it("renders an audio element per row sourced from the item's presigned_url", async () => {
-    installFetchRoutes();
+    stubAudioLibraryApi();
     const { container } = renderPage();
 
     await waitFor(() => expect(screen.getByText("An Article")).toBeInTheDocument());
@@ -112,7 +92,7 @@ describe("AudioLibraryPage", () => {
   });
 
   it("links an article row to /articles/:id and a transcription row to /youtube-transcriptions/:id", async () => {
-    installFetchRoutes();
+    stubAudioLibraryApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("An Article")).toBeInTheDocument());
@@ -125,7 +105,7 @@ describe("AudioLibraryPage", () => {
   });
 
   it("renders pagination and requests the next page when clicked", async () => {
-    installFetchRoutes({
+    stubAudioLibraryApi({
       list: () =>
         Promise.resolve(
           jsonResponse(
@@ -151,7 +131,7 @@ describe("AudioLibraryPage", () => {
   });
 
   it("renders the empty state when there are no Audio Summaries", async () => {
-    installFetchRoutes({
+    stubAudioLibraryApi({
       list: () =>
         Promise.resolve(
           jsonResponse(
@@ -171,7 +151,7 @@ describe("AudioLibraryPage", () => {
 
   it("leaves out the date when published_at cannot be read", async () => {
     const [first, second] = audioLibraryResponse().audios as Record<string, unknown>[];
-    installFetchRoutes({
+    stubAudioLibraryApi({
       list: () =>
         Promise.resolve(
           jsonResponse(audioLibraryResponse({ audios: [{ ...first, published_at: "not a date" }, second] })),
@@ -191,7 +171,7 @@ describe("AudioLibraryPage", () => {
 
     it("reads Postgres timestamp text as UTC and shows its Meridiano Day", async () => {
       const [first, second] = audioLibraryResponse().audios as Record<string, unknown>[];
-      installFetchRoutes({
+      stubAudioLibraryApi({
         list: () =>
           Promise.resolve(
             jsonResponse(
@@ -225,7 +205,7 @@ describe("AudioLibraryPage follows Audio Generation Jobs", () => {
         source_id: "art-3",
         title: "A Fresh Article",
       };
-      installFetchRoutes({
+      stubAudioLibraryApi({
         jobs: () =>
           Promise.resolve(
             jsonResponse({

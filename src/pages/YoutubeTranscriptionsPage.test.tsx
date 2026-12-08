@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/utils/toast";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import YoutubeTranscriptionsPage from "./YoutubeTranscriptionsPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/utils/toast", () => ({
   toast: {
@@ -31,16 +31,6 @@ beforeEach(() => {
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 const TECH = { id: "cat-tech", name: "tech", color: "#3b82f6" };
 const TRAVEL = { id: "cat-travel", name: "travel", color: "#10b981" };
@@ -78,43 +68,26 @@ const TRANSCRIPTIONS_RESPONSE = {
   ],
 };
 
-function installFetchRoutes(overrides: Partial<Record<string, () => Promise<Response>>> = {}) {
-  fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-    const method = (options.method || "GET").toUpperCase();
-    if (method === "GET" && url.includes("/api/youtube/transcriptions") && !url.includes("/jobs")) {
-      return overrides.list?.() ?? Promise.resolve(jsonResponse(TRANSCRIPTIONS_RESPONSE));
-    }
-    if (method === "GET" && url.includes("/api/youtube/categories")) {
-      return Promise.resolve(jsonResponse([TECH, TRAVEL]));
-    }
-    if (method === "PUT" && url.includes("/categories")) {
-      return overrides.setCategories?.() ?? Promise.resolve(jsonResponse([TECH, TRAVEL]));
-    }
-    if (method === "GET" && url.includes("/api/youtube/channels")) {
-      return Promise.resolve(jsonResponse([]));
-    }
-    if (method === "GET" && url.includes("/api/audio/jobs")) {
-      return overrides.audioJobs?.() ?? Promise.resolve(jsonResponse({ jobs: [] }));
-    }
-    if (method === "GET" && url.includes("/api/youtube/transcriptions/jobs/failed")) {
-      return overrides.failedJobs?.() ?? Promise.resolve(jsonResponse({ jobs: [] }));
-    }
-    if (method === "DELETE" && url.includes("/api/youtube/transcriptions/jobs")) {
-      return overrides.dismissJob?.() ?? Promise.resolve(jsonResponse({ dismissed: true }));
-    }
-    return Promise.resolve(jsonResponse({}));
+type TranscriptionsRoute = "failedJobs" | "dismissJob" | "list" | "setCategories" | "audioJobs";
+
+function stubTranscriptionsApi(
+  overrides: Partial<Record<TranscriptionsRoute, () => Promise<Response>>> = {},
+) {
+  installFetchRoutes(fetchMock, {
+    "GET /api/youtube/transcriptions/jobs/failed": () =>
+      overrides.failedJobs?.() ?? jsonResponse({ jobs: [] }),
+    "DELETE /api/youtube/transcriptions/jobs": () =>
+      overrides.dismissJob?.() ?? jsonResponse({ dismissed: true }),
+    "GET /api/youtube/transcriptions": () => overrides.list?.() ?? jsonResponse(TRANSCRIPTIONS_RESPONSE),
+    "GET /api/youtube/categories": () => jsonResponse([TECH, TRAVEL]),
+    "PUT /categories": () => overrides.setCategories?.() ?? jsonResponse([TECH, TRAVEL]),
+    "GET /api/youtube/channels": () => jsonResponse([]),
+    "GET /api/audio/jobs": () => overrides.audioJobs?.() ?? jsonResponse({ jobs: [] }),
   });
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <YoutubeTranscriptionsPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<YoutubeTranscriptionsPage />);
 }
 
 describe("YoutubeTranscriptionsPage categories", () => {
@@ -124,7 +97,7 @@ describe("YoutubeTranscriptionsPage categories", () => {
   });
 
   it("renders category badges per channel from the list response, none for a channel with no categories", async () => {
-    installFetchRoutes();
+    stubTranscriptionsApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("Augusto Galego")).toBeInTheDocument());
@@ -142,7 +115,7 @@ describe("YoutubeTranscriptionsPage categories", () => {
   });
 
   it("opens the edit modal pre-filled and saves via the replace-the-set endpoint, updating the row", async () => {
-    installFetchRoutes();
+    stubTranscriptionsApi();
     renderPage();
 
     await waitFor(() => expect(screen.getByText("Augusto Galego")).toBeInTheDocument());
@@ -173,8 +146,8 @@ describe("YoutubeTranscriptionsPage categories", () => {
   });
 
   it("shows an error toast and keeps the modal open when saving fails", async () => {
-    installFetchRoutes({
-      setCategories: () => Promise.resolve(jsonResponse({ message: "Server error" }, false, 500)),
+    stubTranscriptionsApi({
+      setCategories: () => Promise.resolve(jsonResponse({ message: "Server error" }, 500)),
     });
     renderPage();
 
@@ -201,7 +174,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
   }
 
   it("shows 'Audio' for a video with has_audio true, regardless of job data", async () => {
-    installFetchRoutes({
+    stubTranscriptionsApi({
       list: () =>
         Promise.resolve(
           jsonResponse({
@@ -224,7 +197,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
   });
 
   it("shows 'Generating' for a video with an active job and no persisted audio", async () => {
-    installFetchRoutes({
+    stubTranscriptionsApi({
       audioJobs: () =>
         Promise.resolve(
           jsonResponse({ jobs: [{ source_type: "transcription", source_id: "tr-1", state: "generating", error: null }] }),
@@ -237,7 +210,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
   });
 
   it("shows 'Failed' for a video with a failed job and no persisted audio", async () => {
-    installFetchRoutes({
+    stubTranscriptionsApi({
       audioJobs: () =>
         Promise.resolve(
           jsonResponse({ jobs: [{ source_type: "transcription", source_id: "tr-1", state: "failed", error: "boom" }] }),
@@ -250,7 +223,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
   });
 
   it("renders no badge for a video with no audio and no job", async () => {
-    installFetchRoutes();
+    stubTranscriptionsApi();
     renderPage();
     await expandAugustoGalego();
 
@@ -261,7 +234,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
   });
 
   it("clicking the badge's row navigates to the transcription's detail route", async () => {
-    installFetchRoutes({
+    stubTranscriptionsApi({
       audioJobs: () =>
         Promise.resolve(
           jsonResponse({ jobs: [{ source_type: "transcription", source_id: "tr-1", state: "queued", error: null }] }),
@@ -274,7 +247,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
   });
 
   it("fetches /api/audio/jobs once for the whole list, not once per row", async () => {
-    installFetchRoutes();
+    stubTranscriptionsApi();
     renderPage();
     await expandAugustoGalego();
 
@@ -288,7 +261,7 @@ describe("YoutubeTranscriptionsPage audio badge", () => {
     vi.useFakeTimers();
     try {
       let call = 0;
-      installFetchRoutes({
+      stubTranscriptionsApi({
         audioJobs: () => {
           call += 1;
           return Promise.resolve(
@@ -329,7 +302,7 @@ describe("YoutubeTranscriptionsPage follows Audio Generation Jobs without a relo
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       let stage: "queued" | "generating" | "done" = "queued";
-      installFetchRoutes({
+      stubTranscriptionsApi({
         list: () =>
           Promise.resolve(
             jsonResponse({
@@ -376,7 +349,7 @@ describe("YoutubeTranscriptionsPage follows Audio Generation Jobs without a relo
       videoTitle: "Video Three",
       videoUrl: "https://youtube.com/watch?v=v3",
     };
-    installFetchRoutes({
+    stubTranscriptionsApi({
       list: () =>
         Promise.resolve(
           jsonResponse({

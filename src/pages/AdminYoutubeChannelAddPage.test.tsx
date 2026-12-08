@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/utils/toast";
+import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import AdminYoutubeChannelAddPage from "./AdminYoutubeChannelAddPage";
+import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/utils/toast", () => ({
   toast: {
@@ -31,16 +31,6 @@ vi.stubGlobal(
   },
 );
 
-function jsonResponse(body: unknown, ok = true, status = 200) {
-  return {
-    ok,
-    status,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
-
 function fillRequiredFields() {
   fireEvent.change(screen.getByPlaceholderText("UC..."), { target: { value: "UC123" } });
   fireEvent.change(screen.getByPlaceholderText("Channel Name"), {
@@ -55,14 +45,7 @@ function fillRequiredFields() {
 }
 
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <AdminYoutubeChannelAddPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return renderWithProviders(<AdminYoutubeChannelAddPage />);
 }
 
 describe("AdminYoutubeChannelAddPage", () => {
@@ -70,26 +53,13 @@ describe("AdminYoutubeChannelAddPage", () => {
     fetchMock.mockReset();
     navigateMock.mockReset();
     vi.mocked(toast.error).mockReset();
-    fetchMock.mockImplementation((url: string) => {
-      if (url.includes("/api/youtube/categories")) {
-        return Promise.resolve(jsonResponse([]));
-      }
-      return Promise.resolve(jsonResponse({}));
-    });
+    installFetchRoutes(fetchMock, { "/api/youtube/categories": () => jsonResponse([]) });
   });
 
   it("submits without categoryNames when no category is selected", async () => {
-    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-      if (url.includes("/api/youtube/categories")) {
-        return Promise.resolve(jsonResponse([]));
-      }
-      if (
-        (options.method || "GET").toUpperCase() === "POST" &&
-        url.includes("/api/youtube/channels")
-      ) {
-        return Promise.resolve(jsonResponse({ id: "ch-1" }));
-      }
-      return Promise.resolve(jsonResponse({}));
+    installFetchRoutes(fetchMock, {
+      "/api/youtube/categories": () => jsonResponse([]),
+      "POST /api/youtube/channels": () => jsonResponse({ id: "ch-1" }),
     });
 
     renderPage();
@@ -110,17 +80,9 @@ describe("AdminYoutubeChannelAddPage", () => {
   });
 
   it("shows an error toast and does not navigate when channel creation fails", async () => {
-    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-      if (url.includes("/api/youtube/categories")) {
-        return Promise.resolve(jsonResponse([]));
-      }
-      if (
-        (options.method || "GET").toUpperCase() === "POST" &&
-        url.includes("/api/youtube/channels")
-      ) {
-        return Promise.resolve(jsonResponse({ message: "channelId already exists" }, false, 409));
-      }
-      return Promise.resolve(jsonResponse({}));
+    installFetchRoutes(fetchMock, {
+      "/api/youtube/categories": () => jsonResponse([]),
+      "POST /api/youtube/channels": () => jsonResponse({ message: "channelId already exists" }, 409),
     });
 
     renderPage();

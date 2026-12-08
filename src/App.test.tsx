@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import Layout from "@/components/Layout";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { jsonResponse } from "@/test/fetch-stub";
 
 // Authenticated by default so App renders its Routes instead of LoginPage;
 // the gate test flips it. AuthProvider is a passthrough since App wraps
@@ -62,16 +63,7 @@ beforeEach(() => {
     })),
   );
   fetchMock.mockReset();
-  fetchMock.mockImplementation((url: string) => {
-    const body = emptyBodyFor(url);
-    return Promise.resolve({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: async () => body,
-      text: async () => JSON.stringify(body),
-    } as Response);
-  });
+  fetchMock.mockImplementation(async (url: string) => jsonResponse(emptyBodyFor(url)));
 });
 
 function renderSidebarAt(path: string) {

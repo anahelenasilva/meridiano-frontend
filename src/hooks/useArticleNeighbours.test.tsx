@@ -3,20 +3,11 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@/test/fetch-stub";
 import { useArticleNeighbours } from "./useArticleNeighbours";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-
-function jsonResponse(body: unknown) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: "OK",
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response;
-}
 
 // A small backend: 45 active Articles a1..a45, newest first, where the odd
 // ones are Tech; and 3 archived Articles z1..z3. It pages and filters the way
