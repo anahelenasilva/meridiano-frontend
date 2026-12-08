@@ -57,7 +57,15 @@ import type {
   YouTubeTranscriptionsResponse
 } from "@/types";
 import { MESSAGES } from "@/constants/messages";
-import { articleKeys, writeArticleToCaches } from "@/hooks/articleCache";
+import { writeArticleToCaches } from "@/hooks/articleCache";
+import {
+  articleKeys,
+  askKeys,
+  audioKeys,
+  briefingKeys,
+  profileKeys,
+  youtubeKeys,
+} from "@/hooks/queryKeys";
 import { getErrorMessage } from "@/utils/api-error";
 import { toast } from "@/utils/toast";
 import { notifyAudioQueued } from "@/hooks/useAudioGenerationJobs";
@@ -259,7 +267,7 @@ export function useUploadArticleMarkdown() {
 
 export function useProfiles() {
   return useQuery<string[], Error>({
-    queryKey: ["profiles"],
+    queryKey: profileKeys.all(),
     queryFn: fetchProfiles,
   });
 }
@@ -271,7 +279,7 @@ export function useAudioLibrary({
   perPage = 20,
 }: { page?: number; perPage?: number } = {}): UseQueryResult<AudioLibraryResponse> {
   return useQuery<AudioLibraryResponse, Error>({
-    queryKey: ["audio-library", page, perPage],
+    queryKey: audioKeys.library(page, perPage),
     queryFn: () => fetchAudioLibrary(page, perPage),
   });
 }
@@ -333,14 +341,14 @@ export function useToggleBookmark() {
 
 export function useBriefings(feedProfile?: string): UseQueryResult<BriefingsResponse> {
   return useQuery<BriefingsResponse, Error>({
-    queryKey: ["briefings", feedProfile ?? null],
+    queryKey: briefingKeys.lists(feedProfile ?? null),
     queryFn: () => fetchBriefings(feedProfile),
   });
 }
 
 export function useBriefing(id: string | undefined): UseQueryResult<Briefing> {
   return useQuery<Briefing, Error>({
-    queryKey: ["briefing", id],
+    queryKey: briefingKeys.detail(id),
     queryFn: () => fetchBriefing(id as string),
     enabled: Boolean(id),
   });
@@ -350,7 +358,7 @@ export function useBriefing(id: string | undefined): UseQueryResult<Briefing> {
 
 export function useChannels(): UseQueryResult<YouTubeChannel[]> {
   return useQuery<YouTubeChannel[], Error>({
-    queryKey: ["youtube-channels"],
+    queryKey: youtubeKeys.channels(),
     queryFn: fetchChannels,
   });
 }
@@ -361,7 +369,7 @@ export function useCreateChannel() {
   return useMutation({
     mutationFn: createChannel,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-channels"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.channels() });
     },
   });
 }
@@ -373,7 +381,7 @@ export function useToggleChannel() {
     mutationFn: (input: { channelId: string; enabled: boolean }) =>
       updateChannelEnabled(input.channelId, input.enabled),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-channels"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.channels() });
     },
   });
 }
@@ -385,8 +393,8 @@ export function useSetChannelCategories() {
     mutationFn: (input: { channelId: string; categoryNames: string[] }) =>
       setChannelCategories(input.channelId, input.categoryNames),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-channels"] });
-      queryClient.invalidateQueries({ queryKey: ["youtube-transcriptions"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.channels() });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
     },
   });
 }
@@ -395,7 +403,7 @@ export function useSetChannelCategories() {
 
 export function useCategories(): UseQueryResult<CategoryWithCount[]> {
   return useQuery<CategoryWithCount[], Error>({
-    queryKey: ["youtube-categories"],
+    queryKey: youtubeKeys.categories(),
     queryFn: fetchCategories,
   });
 }
@@ -406,7 +414,7 @@ export function useCreateCategory() {
   return useMutation({
     mutationFn: (name: string) => createCategory(name),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-categories"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.categories() });
     },
   });
 }
@@ -417,7 +425,7 @@ export function useRenameCategory() {
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => renameCategory(id, name),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-categories"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.categories() });
     },
   });
 }
@@ -428,7 +436,7 @@ export function useDeleteCategory() {
   return useMutation({
     mutationFn: (id: string) => deleteCategory(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-categories"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.categories() });
     },
   });
 }
@@ -437,7 +445,7 @@ export function useDeleteCategory() {
 
 export function useTranscriptions(): UseQueryResult<YouTubeTranscriptionsResponse> {
   return useQuery<YouTubeTranscriptionsResponse, Error>({
-    queryKey: ["youtube-transcriptions"],
+    queryKey: youtubeKeys.transcriptions(),
     queryFn: fetchTranscriptions,
   });
 }
@@ -446,7 +454,7 @@ export function useTranscription(
   id: string | undefined,
 ): UseQueryResult<YouTubeTranscriptionDetailResponse> {
   return useQuery<YouTubeTranscriptionDetailResponse, Error>({
-    queryKey: ["youtube-transcription", id],
+    queryKey: youtubeKeys.transcription(id),
     queryFn: () => fetchTranscription(id as string),
     enabled: Boolean(id),
   });
@@ -468,8 +476,8 @@ export function useAddTranscriptions() {
       generateAudio?: boolean;
     }) => createTranscriptions(urls, channelId, customPrompt, generateAudio),
     onSuccess: (_data, { generateAudio }) => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-transcriptions"] });
-      queryClient.invalidateQueries({ queryKey: ["transcription-jobs-failed"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.failedTranscriptionJobs() });
       if (generateAudio) notifyAudioQueued(queryClient);
     },
   });
@@ -481,7 +489,7 @@ export function useAddTranscriptions() {
  */
 export function useFailedTranscriptionJobs() {
   return useQuery({
-    queryKey: ["transcription-jobs-failed"],
+    queryKey: youtubeKeys.failedTranscriptionJobs(),
     queryFn: fetchFailedTranscriptionJobs,
     refetchOnWindowFocus: true,
     staleTime: 30_000,
@@ -494,7 +502,7 @@ export function useDismissTranscriptionJob() {
   return useMutation({
     mutationFn: (jobId: string) => dismissTranscriptionJob(jobId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transcription-jobs-failed"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.failedTranscriptionJobs() });
     },
   });
 }
@@ -505,7 +513,7 @@ export function useDeleteTranscription() {
   return useMutation({
     mutationFn: (id: string) => deleteTranscription(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["youtube-transcriptions"] });
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
     },
   });
 }
@@ -528,7 +536,7 @@ export function useCreateCustomBriefing() {
 
 export function useBriefingJobStatus(jobId: string | null) {
   return useQuery({
-    queryKey: ["briefing-job", jobId],
+    queryKey: briefingKeys.job(jobId),
     queryFn: () => fetchBriefingJobStatus(jobId as string),
     enabled: Boolean(jobId),
     // Poll until the job completes or fails.
@@ -546,8 +554,8 @@ export function useUpdateBriefingTitle() {
     mutationFn: ({ id, customTitle }: { id: string; customTitle: string }) =>
       updateBriefingTitle(id, customTitle),
     onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ["briefing", id] });
-      queryClient.invalidateQueries({ queryKey: ["briefings"] });
+      queryClient.invalidateQueries({ queryKey: briefingKeys.detail(id) });
+      queryClient.invalidateQueries({ queryKey: briefingKeys.lists() });
     },
   });
 }
@@ -588,11 +596,11 @@ function writeNoteToCaches(queryClient: QueryClient, { sourceType, sourceId }: N
     writeArticleToCaches(queryClient, sourceId, (article) => ({ ...article, note }), { patchLists: true });
   } else {
     queryClient.setQueriesData<YouTubeTranscriptionDetailResponse>(
-      { queryKey: ["youtube-transcription", sourceId] },
+      { queryKey: youtubeKeys.transcription(sourceId) },
       (old) => (old ? { ...old, transcription: { ...old.transcription, note } } : old),
     );
     queryClient.setQueriesData<YouTubeTranscriptionsResponse>(
-      { queryKey: ["youtube-transcriptions"] },
+      { queryKey: youtubeKeys.transcriptions() },
       (old) =>
         old
           ? { ...old, transcriptions: replaceNoteById(old.transcriptions, sourceId, note) }
@@ -643,7 +651,7 @@ export function useAsk() {
 /** The chat models the Ask panel can pick from. They change only when the server is redeployed. */
 export function useAskModels() {
   return useQuery({
-    queryKey: ["ask-models"],
+    queryKey: askKeys.models(),
     queryFn: fetchAskModels,
     staleTime: Infinity,
   });
