@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useTranscriptions } from "@/hooks/useApi";
 import { useAudioJobLookup } from "@/hooks/useAudioGenerationJobs";
-import type { Category } from "@/types";
-import { getAudioBadgeState } from "@/utils/audio-badge";
+import { useNoteDraft } from "@/hooks/useNoteDraft";
+import type { Category, YouTubeTranscription } from "@/types";
+import { getAudioBadgeState, type AudioBadgeState } from "@/utils/audio-badge";
 import { formatMeridiano } from "@/utils/meridiano-day";
 import { ChevronDown, Loader2, Pencil, Plus, Tv } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -124,41 +125,14 @@ export default function YoutubeTranscriptionsPage() {
               <CollapsibleContent>
                 <div className="space-y-0 pl-2">
                   {channelVideos.map((v) => (
-                    <Link
+                    <TranscriptionRow
                       key={v.id}
-                      to={`/youtube-transcriptions/${v.id}`}
-                      className="group flex items-start gap-4 py-4 border-b border-border"
-                    >
-                      <img
-                        src={v.thumbnailUrl}
-                        alt=""
-                        className="w-28 h-20 rounded-md object-cover shrink-0 bg-muted hidden sm:block"
-                        loading="lazy"
-                      />
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-base font-semibold leading-snug group-hover:text-primary transition-colors">
-                            {v.videoTitle}
-                          </h3>
-                          {v.custom_prompt && <CustomPromptBadge />}
-                          <AudioBadge
-                            state={getAudioBadgeState(
-                              v.has_audio,
-                              findAudioJob("transcription", v.id),
-                            )}
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {formatMeridiano(v.postedAt, "MMM d, yyyy")}
-                        </p>
-                        <NoteEditor
-                          sourceType="transcription"
-                          sourceId={v.id}
-                          note={v.note}
-                          mode="collapsed"
-                        />
-                      </div>
-                    </Link>
+                      video={v}
+                      audioState={getAudioBadgeState(
+                        v.has_audio,
+                        findAudioJob("transcription", v.id),
+                      )}
+                    />
                   ))}
                 </div>
               </CollapsibleContent>
@@ -167,5 +141,42 @@ export default function YoutubeTranscriptionsPage() {
         })}
       </div>
     </div>
+  );
+}
+
+interface TranscriptionRowProps {
+  video: YouTubeTranscription;
+  audioState: AudioBadgeState;
+}
+
+/** One transcription in a channel's list, with its own Note draft. */
+function TranscriptionRow({ video, audioState }: TranscriptionRowProps) {
+  const noteDraft = useNoteDraft({ sourceType: "transcription", sourceId: video.id, note: video.note });
+
+  return (
+    <Link
+      to={`/youtube-transcriptions/${video.id}`}
+      className="group flex items-start gap-4 py-4 border-b border-border"
+    >
+      <img
+        src={video.thumbnailUrl}
+        alt=""
+        className="w-28 h-20 rounded-md object-cover shrink-0 bg-muted hidden sm:block"
+        loading="lazy"
+      />
+      <div className="flex-1 min-w-0 space-y-1">
+        <div className="flex items-center gap-2">
+          <h3 className="text-base font-semibold leading-snug group-hover:text-primary transition-colors">
+            {video.videoTitle}
+          </h3>
+          {video.custom_prompt && <CustomPromptBadge />}
+          <AudioBadge state={audioState} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {formatMeridiano(video.postedAt, "MMM d, yyyy")}
+        </p>
+        <NoteEditor draft={noteDraft} mode="collapsed" />
+      </div>
+    </Link>
   );
 }

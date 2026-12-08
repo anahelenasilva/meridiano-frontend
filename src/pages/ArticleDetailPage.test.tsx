@@ -8,6 +8,8 @@ import type { AudioJob, Article, ArticleDetailResponse } from '@/types';
 import ArticleDetailPage from './ArticleDetailPage';
 
 const mockGenerateAudio = vi.fn();
+const mockAsk = vi.fn();
+const mockAppend = vi.fn();
 let mockArticleData: ArticleDetailResponse;
 let mockBookmarked = false;
 
@@ -42,10 +44,10 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
     add: { mutate: vi.fn() },
     remove: { mutate: vi.fn() },
   }),
-  useSaveNote: () => ({ mutate: vi.fn(), isPending: false }),
-  useAsk: () => ({ mutate: vi.fn(), isPending: false }),
+  useSaveNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAsk: () => ({ mutate: mockAsk, isPending: false }),
   useAskModels: () => ({ data: undefined }),
-  useAppendNote: () => ({ mutateAsync: vi.fn() }),
+  useAppendNote: () => ({ mutateAsync: mockAppend }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
   // Used by the Edit Article form.
   useProfiles: () => ({ data: ['default'] }),
@@ -357,6 +359,40 @@ describe('ArticleDetailPage "More in <category>"', () => {
     expect(screen.queryByRole('heading', { name: /more in/i })).toBeNull();
     const requests = fetchMock.mock.calls.map(([url]) => new URL(String(url), 'http://localhost'));
     expect(requests.some((u) => u.searchParams.has('category'))).toBe(false);
+  });
+});
+
+describe('ArticleDetailPage Save to note', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAudioJob = undefined;
+    mockBookmarked = false;
+    mockArticleData = { article: articleFixture('art-1') };
+  });
+
+  it('keeps unsaved typing in the Note editor and adds the saved Ask Turn after it', async () => {
+    mockAsk.mockImplementation((_variables, { onSuccess }) =>
+      onSuccess({ answer: 'Because.', model: 'openai', truncated: false }),
+    );
+    mockAppend.mockResolvedValue({
+      note: { id: 'n1', content: '**Q:** Why?\n\nBecause.', created_at: '2024-01-01', updated_at: '2024-01-02' },
+    });
+    renderWithProviders();
+
+    fireEvent.change(screen.getByPlaceholderText(/add a private note/i), { target: { value: 'my line' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /question about this source/i }), {
+      target: { value: 'Why?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to note' }));
+
+    expect(await screen.findByRole('button', { name: 'Saved to note' })).toBeDisabled();
+    expect(mockAppend).toHaveBeenCalledWith({
+      sourceType: 'article',
+      sourceId: 'art-1',
+      content: '**Q:** Why?\n\nBecause.',
+    });
+    expect(screen.getByPlaceholderText(/add a private note/i)).toHaveValue('my line\n\n**Q:** Why?\n\nBecause.');
   });
 });
 
