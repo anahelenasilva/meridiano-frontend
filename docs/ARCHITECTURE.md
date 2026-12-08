@@ -169,11 +169,12 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - Query by role, label or text, and use `data-testid` only as a last resort.
-- `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the e2e `setup` project and the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes each caller's storage-state file. `E2E_FRESH_LOGIN=1 pnpm test:e2e` skips the cache. `e2e/login.spec.ts` is the one test of the login form.
+- The e2e suite needs no backend. `playwright.config.ts` starts only Vite, on its own port with `VITE_API_BASE_URL` set to that origin, so every API call is a same-origin `/api` request. The fixture in `e2e/fixtures.ts` answers each one from `e2e/mock-data.ts`, whose bodies are typed against the generated `src/types/api.ts` (or the app's own types in `src/types/` where the spec declares no body), and fails the test naming any `/api` request with no answer. A test adds or overrides answers with `api.answer(...)`. Signed-in projects load a fake session from `e2e/e2e-target.ts`; nothing logs in. `e2e/login.spec.ts` is the one test of the login form, with the login request mocked.
+- `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes the caller's storage-state file.
 
 ```bash
 pnpm test        # Vitest, single run
-pnpm test:e2e    # Playwright, starts the frontend and the backend
+pnpm test:e2e    # Playwright, starts the frontend only and mocks /api
 ```
 
 ---

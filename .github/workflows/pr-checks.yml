@@ -52,6 +52,20 @@ jobs:
       - name: Run tests
         run: pnpm test
 
+      - name: Install Playwright's Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        id: e2e
+        run: pnpm test:e2e
+
+      - name: Upload the Playwright report
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+
       # This step only catches drift when a frontend PR is open to run it. If
       # meridiano-nestjs's main branch changes its OpenAPI spec with no
       # frontend PR in flight, nothing here notices until the next PR is

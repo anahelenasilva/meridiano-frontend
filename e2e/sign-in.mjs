@@ -1,6 +1,6 @@
-// The one sign-in module for the local backend. The e2e setup
-// (e2e/auth.setup.ts) and the visual-check skill (.claude/skills/visual-check/login.mjs)
-// both call signIn() with the frontend origins and the storage-state file they want.
+// The one sign-in module for the local backend. The visual-check skill
+// (.claude/skills/visual-check/login.mjs) calls signIn() with the frontend origins and the
+// storage-state file it wants. The e2e suite does not sign in: it mocks /api.
 //
 // - Credentials: E2E_USERNAME and E2E_PASSWORD from the environment, else from the main
 //   checkout's .env.test (found through git's common dir, so a worktree needs no copy).
