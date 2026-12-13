@@ -771,6 +771,25 @@ export interface components {
             title: string;
             url: string;
         };
+        ArticleResponseDto: {
+            /** Format: date-time */
+            archived_at?: string | null;
+            categories?: ("news" | "blog" | "research" | "nodejs" | "typescript" | "tutorial" | "other")[] | null;
+            /** Format: date-time */
+            created_at: string;
+            custom_prompt?: string | null;
+            feed_profile: string;
+            feed_source: string;
+            id: string;
+            image_url?: string | null;
+            impact_rating?: number | null;
+            processed_content?: string | null;
+            /** Format: date-time */
+            published_date: string;
+            raw_content: string;
+            title: string;
+            url: string;
+        };
         ArticlesFiltersDto: {
             category: string;
             direction: string;
@@ -900,6 +919,17 @@ export interface components {
             contentType?: string;
             fileSize?: number;
             s3Bucket?: string;
+        };
+        HealthResponseDto: {
+            /**
+             * @description Full SHA of the commit the running build came from, null when the build had no git history to read
+             * @example e917723c0f3b6c2a8d9e4f1a2b3c4d5e6f708192
+             */
+            commit: string | null;
+            /** @example ok */
+            status: string;
+            /** @example 2026-12-11T12:00:00.000Z */
+            timestamp: string;
         };
         ListArticlesResponseDto: {
             articles: components["schemas"]["ArticleListItemDto"][];
@@ -1407,7 +1437,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ArticleResponseDto"];
+                };
             };
             /** @description Request failed class-validator validation */
             400: {
@@ -1452,7 +1484,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ArticleResponseDto"];
+                };
             };
             /** @description Missing or invalid bearer token */
             401: {
@@ -1488,7 +1522,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ArticleResponseDto"];
+                };
             };
             /** @description Missing or invalid bearer token */
             401: {
@@ -2229,7 +2265,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HealthResponseDto"];
+                };
             };
         };
     };
