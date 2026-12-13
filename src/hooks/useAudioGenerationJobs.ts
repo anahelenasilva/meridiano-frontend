@@ -154,8 +154,11 @@ interface UseAudioGenerationJobOptions {
 }
 
 interface UseAudioGenerationJobResult {
+  /** The source's Audio Generation Job (queued, generating or failed), or undefined. */
   job: AudioJob | undefined;
+  /** Queues audio for the source. Also the Retry for a failed job. */
   generate: () => void;
+  /** True while the generate request itself is in flight. */
   isRequesting: boolean;
 }
 
