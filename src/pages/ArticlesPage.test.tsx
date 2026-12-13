@@ -605,46 +605,6 @@ describe("ArticlesPage archive view", () => {
     expect(screen.getByText("Article Two")).toBeInTheDocument();
   });
 
-  it("fires the success toast even though the optimistic update unmounts the button before the request settles", async () => {
-    stubArticlesApi({
-      list: () =>
-        Promise.resolve(
-          jsonResponse(
-            articlesResponse([
-              article({ id: "art-1" }),
-              article({ id: "art-2", title: "Article Two" }),
-            ]),
-          ),
-        ),
-    });
-    renderPage();
-
-    await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
-
-    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
-      const method = (options.method || "GET").toUpperCase();
-      if (method === "POST" && url.includes("/archive")) {
-        // A small real delay lets the optimistic removal (and the resulting
-        // ArchiveButton unmount) land before the request settles, the same
-        // race that dropped the mutate-level callbacks in production.
-        return new Promise((resolve) => setTimeout(() => resolve(jsonResponse({})), 20));
-      }
-      return Promise.resolve(jsonResponse({}));
-    });
-
-    fireEvent.click(screen.getAllByRole("button", { name: /^archive$/i })[0]);
-
-    // The card is gone (ArchiveButton has unmounted) before the toast is
-    // asserted, matching how the mutate-level callbacks silently dropped
-    // once the observer lost its listener.
-    await waitFor(() =>
-      expect(screen.queryByText("Article One")).not.toBeInTheDocument(),
-    );
-
-    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
   it("shows the archived toast with Undo, and Undo brings the card back", async () => {
     let archived = false;
     installFetchRoutes(fetchMock, {
@@ -674,6 +634,7 @@ describe("ArticlesPage archive view", () => {
 
     await waitFor(() => expect(screen.queryByText("Article One")).not.toBeInTheDocument());
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    expect(toast.error).not.toHaveBeenCalled();
     const { unmount } = render(vi.mocked(toast.success).mock.calls[0][0]);
     expect(screen.getByText(MESSAGES.SUCCESS.ARTICLE_ARCHIVED)).toBeInTheDocument();
 
