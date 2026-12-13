@@ -7,6 +7,7 @@ import ArticlesPage from "./ArticlesPage";
 import { ARTICLE_CATEGORIES } from "@/constants/categories";
 import { pinZone } from "@/test/pin-zone";
 import { toast } from "@/utils/toast";
+import { MESSAGES } from "@/constants/messages";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 vi.mock("@/utils/toast", () => ({
@@ -642,6 +643,44 @@ describe("ArticlesPage archive view", () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("shows the archived toast with Undo, and Undo brings the card back", async () => {
+    let archived = false;
+    installFetchRoutes(fetchMock, {
+      "POST /archive": () => {
+        archived = true;
+        return jsonResponse({ id: "art-1", archived_at: "2026-06-01T09:00:00.000Z" });
+      },
+      "DELETE /archive": () => {
+        archived = false;
+        return jsonResponse({ id: "art-1", archived_at: null });
+      },
+      "GET /api/articles": () =>
+        jsonResponse(
+          articlesResponse([
+            ...(archived ? [] : [article({ id: "art-1" })]),
+            article({ id: "art-2", title: "Article Two" }),
+          ]),
+        ),
+      "GET /api/profiles": () => jsonResponse([]),
+      "GET /api/briefings": () => jsonResponse({ briefings: [], total: 0 }),
+      "GET /api/audio/jobs": () => jsonResponse({ jobs: [] }),
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
+    fireEvent.click(screen.getAllByRole("button", { name: /^archive$/i })[0]);
+
+    await waitFor(() => expect(screen.queryByText("Article One")).not.toBeInTheDocument());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    const { unmount } = render(vi.mocked(toast.success).mock.calls[0][0]);
+    expect(screen.getByText(MESSAGES.SUCCESS.ARTICLE_ARCHIVED)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /undo/i }));
+    unmount();
+
+    await waitFor(() => expect(screen.getByText("Article One")).toBeInTheDocument());
   });
 
   it("puts the card back when the archive request fails", async () => {

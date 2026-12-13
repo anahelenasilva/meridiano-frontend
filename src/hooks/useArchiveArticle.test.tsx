@@ -1,9 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MESSAGES } from "@/constants/messages";
 import { jsonResponse } from "@/test/fetch-stub";
+import { toast } from "@/utils/toast";
 import { useArchiveArticle } from "./useApi";
+
+vi.mock("@/utils/toast", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -34,6 +40,8 @@ function setup() {
 describe("useArchiveArticle", () => {
   beforeEach(() => {
     fetchMock.mockReset();
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
   });
 
   it("removes the article from the cached list before the request resolves", async () => {
@@ -85,5 +93,67 @@ describe("useArchiveArticle", () => {
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toContain("/api/articles/a-1/archive");
     expect(options.method).toBe("DELETE");
+  });
+
+  it("confirms an archive with an Undo toast before the server answers", async () => {
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
+
+    const { result } = setup();
+
+    act(() => {
+      result.current.mutate("archive");
+    });
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    render(vi.mocked(toast.success).mock.calls[0][0]);
+    expect(screen.getByText(MESSAGES.SUCCESS.ARTICLE_ARCHIVED)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /undo/i })).toBeInTheDocument();
+  });
+
+  it("confirms an unarchive with the restored message", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ id: "a-1", archived_at: null }));
+
+    const { result } = setup();
+
+    act(() => {
+      result.current.mutate("unarchive");
+    });
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    render(vi.mocked(toast.success).mock.calls[0][0]);
+    expect(screen.getByText(MESSAGES.SUCCESS.ARTICLE_UNARCHIVED)).toBeInTheDocument();
+  });
+
+  it("runs the opposite action on Undo without a second Undo toast", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ id: "a-1", archived_at: null }));
+
+    const { result } = setup();
+
+    act(() => {
+      result.current.mutate("archive");
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    render(vi.mocked(toast.success).mock.calls[0][0]);
+    fireEvent.click(screen.getByRole("button", { name: /undo/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls[1][1].method).toBe("DELETE");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed archive with the error toast and no second success toast", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: "boom" }, 500));
+
+    const { result } = setup();
+
+    act(() => {
+      result.current.mutate("archive");
+    });
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toContain(MESSAGES.ERROR.ARTICLE_ARCHIVE);
+    expect(toast.success).toHaveBeenCalledTimes(1);
   });
 });
