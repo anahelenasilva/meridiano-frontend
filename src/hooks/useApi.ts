@@ -57,7 +57,7 @@ import type {
   YouTubeTranscriptionsResponse
 } from "@/types";
 import { MESSAGES } from "@/constants/messages";
-import { writeArticleToCaches } from "@/hooks/articleCache";
+import { writeArticleEdit, writeArticleToCaches } from "@/hooks/articleCache";
 import {
   articleKeys,
   askKeys,
@@ -67,6 +67,7 @@ import {
   youtubeKeys,
 } from "@/hooks/queryKeys";
 import { getErrorMessage } from "@/utils/api-error";
+import { meridianoDayOf } from "@/utils/meridiano-day";
 import { toast } from "@/utils/toast";
 import { notifyAudioQueued } from "@/hooks/useAudioGenerationJobs";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -123,31 +124,19 @@ export function useDeleteArticle() {
 /**
  * Fold an UpdateArticlePayload (camelCase write model) onto a cached Article
  * (snake_case read model). Only the keys present in the patch are applied.
- * publishedDate is skipped: the form sends a bare yyyy-MM-dd, which
- * `new Date()` reads as UTC midnight and renders a day early west of UTC, so
- * the date waits for the refetch to bring the server's value.
  */
 function applyArticlePatch(article: Article, patch: UpdateArticlePayload): Article {
   const next = { ...article };
   if (patch.title !== undefined) next.title = patch.title;
+  if (patch.publishedDate !== undefined) {
+    next.published_date = meridianoDayOf(patch.publishedDate) ?? next.published_date;
+  }
   if (patch.feedSource !== undefined) next.feed_source = patch.feedSource;
   if (patch.feedProfile !== undefined) next.feed_profile = patch.feedProfile;
   if (patch.categories !== undefined) next.categories = patch.categories;
   return next;
 }
 
-/**
- * An edit has to land in every cached view of the article, not just the one
- * that was open: the detail page and the bookmarks list, which embeds a full
- * Article per bookmark. writeArticleToCaches writes the patch into those
- * caches synchronously, as Note writes do, so the change shows immediately
- * instead of after a refetch; the invalidations that follow keep the server
- * authoritative.
- * Article lists are only invalidated, not patched (see writeArticleToCaches
- * in the Article cache module for why). The mutation response is
- * deliberately not used as the source of truth: the backend returns a bare
- * DBArticle, not the frontend shape.
- */
 export function useUpdateArticle() {
   const queryClient = useQueryClient();
 
@@ -155,11 +144,7 @@ export function useUpdateArticle() {
     mutationFn: ({ id, patch }: { id: string; patch: UpdateArticlePayload }) =>
       updateArticle(id, patch),
     onSuccess: (_data, { id, patch }) => {
-      writeArticleToCaches(queryClient, id, (article) => applyArticlePatch(article, patch));
-
-      queryClient.invalidateQueries({ queryKey: articleKeys.detail(id) });
-      queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: articleKeys.bookmarks() });
+      writeArticleEdit(queryClient, id, (article) => applyArticlePatch(article, patch));
     },
   });
 }
