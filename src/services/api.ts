@@ -20,6 +20,9 @@ import {
 import type { components, paths } from "@/types/api";
 import { parseErrorResponse } from "@/utils/api-error";
 
+// localStorage key for the user login saved; the token lives under "auth_token".
+export const STORED_USER_KEY = "meridiano_user";
+
 function getAuthToken(): string | null {
   return localStorage.getItem("auth_token");
 }
@@ -38,7 +41,7 @@ function clearAuthToken() {
 export function clearStoredSession(): boolean {
   try {
     clearAuthToken();
-    localStorage.removeItem("meridiano_user");
+    localStorage.removeItem(STORED_USER_KEY);
     return true;
   } catch {
     return false;
