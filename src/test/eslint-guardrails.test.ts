@@ -107,3 +107,20 @@ describe("DOM globals that read like local variables", () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe("Node scripts in e2e/ and .claude/ get the Node globals", () => {
+  const NODE_SCRIPT = "export const token = process.env.TOKEN ?? Buffer.from('x').toString();\nconsole.log(token);\n";
+
+  it.each(["e2e/planted.mjs", ".claude/skills/planted/planted.mjs"])(
+    "lets process, Buffer and console through in %s",
+    async (filePath) => {
+      expect(await errorsFor(filePath, NODE_SCRIPT)).toEqual([]);
+    },
+  );
+
+  it("still flags process in a browser source file", async () => {
+    const errors = await errorsFor("src/planted.mjs", NODE_SCRIPT);
+
+    expect(errors.map((e) => e.ruleId)).toContain("no-undef");
+  });
+});
