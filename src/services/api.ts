@@ -41,19 +41,7 @@ export const getApiBaseUrl = (): string => {
     return import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
   }
 
-  //not the best solution, but it works for now; will improve later
-  if (import.meta.env.VITE_API_BASE_URL?.includes("railway.app")) {
-    return `${import.meta.env.VITE_API_BASE_URL}`
-  }
-
-  // vite preview proxies /api to the API (server.proxy in vite.config.ts), so
-  // every name the page is opened under reaches it with no CORS.
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
-  }
-
-  // Fallback for server-side rendering (SSR)
-  return import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+  return window.location.origin;
 }
 
 // Called on a 401 with a token present: the session is dead. Clearing storage

@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyResponse, jsonResponse } from "@/test/fetch-stub";
-import { checkBookmark, deleteCategory, fetchBookmarks, removeBookmark, saveNote } from "./api";
+import { checkBookmark, deleteCategory, fetchBookmarks, getApiBaseUrl, removeBookmark, saveNote } from "./api";
 
 const fetchMock = vi.fn();
 
@@ -105,5 +105,39 @@ describe("apiFetch outside development", () => {
       `${window.location.origin}/api/bookmarks?page=1&per_page=20`,
       expect.any(Object),
     );
+  });
+});
+
+describe("getApiBaseUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("returns VITE_API_BASE_URL in development", () => {
+    vi.stubEnv("MODE", "development");
+    vi.stubEnv("VITE_API_BASE_URL", "http://api.example.test:4000");
+
+    expect(getApiBaseUrl()).toBe("http://api.example.test:4000");
+  });
+
+  it("falls back to localhost:3001 in development when VITE_API_BASE_URL is unset", () => {
+    vi.stubEnv("MODE", "development");
+    vi.stubEnv("VITE_API_BASE_URL", "");
+
+    expect(getApiBaseUrl()).toBe("http://localhost:3001");
+  });
+
+  it("returns the page's own origin in production, whatever VITE_API_BASE_URL holds", () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubEnv("VITE_API_BASE_URL", "https://meridiano-api.up.railway.app");
+
+    expect(getApiBaseUrl()).toBe(window.location.origin);
+  });
+
+  it("returns the page's own origin in production when VITE_API_BASE_URL is unset", () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubEnv("VITE_API_BASE_URL", "");
+
+    expect(getApiBaseUrl()).toBe(window.location.origin);
   });
 });
