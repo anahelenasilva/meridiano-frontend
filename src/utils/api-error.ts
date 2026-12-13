@@ -21,6 +21,21 @@ export class ApiError extends Error {
 }
 
 /**
+ * Parses text as JSON, returning undefined when it is not valid JSON.
+ */
+export function tryParseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
  * Parses an error response body and extracts a user-friendly message.
  * Handles various API error formats:
  * - { message: "..." }
@@ -55,8 +70,8 @@ export function parseErrorResponse(
 
   // Try to parse as JSON
   if (body) {
-    try {
-      const parsed = JSON.parse(body) as Record<string, unknown>;
+    const parsed = tryParseJson(body);
+    if (isRecord(parsed)) {
       errorData = parsed;
 
       // Extract message from various common formats
@@ -88,11 +103,9 @@ export function parseErrorResponse(
         // Some APIs use "detail" instead of "message"
         message = parsed.detail;
       }
-    } catch {
-      // Not JSON, use the body as-is if it's a reasonable length
-      if (body.length < 200) {
-        message = body;
-      }
+    } else if (body.length < 200) {
+      // Not a JSON object, use the body as-is if it's a reasonable length
+      message = body;
     }
   }
 
@@ -116,16 +129,14 @@ export function getErrorMessage(error: unknown): string {
 
     // Check if the message looks like JSON (common mistake)
     if (error.message.startsWith('{') || error.message.startsWith('[')) {
-      try {
-        const parsed = JSON.parse(error.message);
+      const parsed = tryParseJson(error.message);
+      if (isRecord(parsed)) {
         if (typeof parsed.message === 'string') {
           return parsed.message;
         }
         if (typeof parsed.error === 'string') {
           return parsed.error;
         }
-      } catch {
-        // Not valid JSON, return as-is
       }
     }
 

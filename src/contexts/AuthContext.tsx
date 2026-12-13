@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { login, setAuthToken, clearAuthToken } from '@/services/api';
+import { login, setAuthToken, clearAuthToken, clearStoredSession } from '@/services/api';
 import { User } from '@/types/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import React, { Component, createContext, useContext, useState, type ReactNode } from 'react';
@@ -95,12 +95,7 @@ function readStoredSession(): Session | null {
     console.error('Failed to load auth data from localStorage:', error);
   }
 
-  try {
-    clearAuthToken();
-    localStorage.removeItem('meridiano_user');
-  } catch {
-    // ignore
-  }
+  clearStoredSession();
   return null;
 }
 

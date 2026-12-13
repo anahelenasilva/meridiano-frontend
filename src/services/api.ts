@@ -32,6 +32,19 @@ export function clearAuthToken() {
   localStorage.removeItem("auth_token");
 }
 
+// Removes the token and the user login saved. Storage can throw (a browser
+// that blocks it, say); the session is then gone anyway, so it returns false
+// rather than throwing.
+export function clearStoredSession(): boolean {
+  try {
+    clearAuthToken();
+    localStorage.removeItem("meridiano_user");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isAuthenticated(): boolean {
   return !!getAuthToken();
 }
@@ -47,12 +60,7 @@ export const getApiBaseUrl = (): string => {
 // Called on a 401 with a token present: the session is dead. Clearing storage
 // and reloading drops the in-memory query cache and lands on the login form.
 function expireSession(): void {
-  clearAuthToken();
-  try {
-    localStorage.removeItem("meridiano_user");
-  } catch {
-    // ignore
-  }
+  clearStoredSession();
   window.location.reload();
 }
 
