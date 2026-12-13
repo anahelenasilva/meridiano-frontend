@@ -20,6 +20,9 @@ import {
 import type { components, paths } from "@/types/api";
 import { parseErrorResponse } from "@/utils/api-error";
 
+// localStorage key for the user login saved; the token lives under "auth_token".
+export const STORED_USER_KEY = "meridiano_user";
+
 function getAuthToken(): string | null {
   return localStorage.getItem("auth_token");
 }
@@ -28,8 +31,21 @@ export function setAuthToken(token: string) {
   localStorage.setItem("auth_token", token);
 }
 
-export function clearAuthToken() {
+function clearAuthToken() {
   localStorage.removeItem("auth_token");
+}
+
+// Removes the token and the user that login saved. Storage can throw (a
+// browser that blocks it, say); it then returns false instead of throwing, so
+// a caller can log the failure and carry on.
+export function clearStoredSession(): boolean {
+  try {
+    clearAuthToken();
+    localStorage.removeItem(STORED_USER_KEY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function isAuthenticated(): boolean {
@@ -47,12 +63,7 @@ export const getApiBaseUrl = (): string => {
 // Called on a 401 with a token present: the session is dead. Clearing storage
 // and reloading drops the in-memory query cache and lands on the login form.
 function expireSession(): void {
-  clearAuthToken();
-  try {
-    localStorage.removeItem("meridiano_user");
-  } catch {
-    // ignore
-  }
+  clearStoredSession();
   window.location.reload();
 }
 

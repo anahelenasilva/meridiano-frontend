@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyResponse, jsonResponse } from "@/test/fetch-stub";
-import { checkBookmark, deleteCategory, fetchBookmarks, getApiBaseUrl, removeBookmark, saveNote } from "./api";
+import { checkBookmark, clearStoredSession, deleteCategory, fetchBookmarks, getApiBaseUrl, removeBookmark, saveNote } from "./api";
 
 const fetchMock = vi.fn();
 
@@ -139,5 +139,29 @@ describe("getApiBaseUrl", () => {
     vi.stubEnv("VITE_API_BASE_URL", "");
 
     expect(getApiBaseUrl()).toBe(window.location.origin);
+  });
+});
+
+describe("clearStoredSession", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("removes the stored token and user", () => {
+    localStorage.setItem("auth_token", "token");
+    localStorage.setItem("meridiano_user", JSON.stringify({ id: "u1" }));
+
+    expect(clearStoredSession()).toBe(true);
+    expect(localStorage.getItem("auth_token")).toBeNull();
+    expect(localStorage.getItem("meridiano_user")).toBeNull();
+  });
+
+  it("returns false instead of throwing when storage throws", () => {
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+
+    expect(clearStoredSession()).toBe(false);
   });
 });
