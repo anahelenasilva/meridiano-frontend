@@ -69,8 +69,15 @@ import {
 import { getErrorMessage } from "@/utils/api-error";
 import { meridianoDayOf } from "@/utils/meridiano-day";
 import { toast } from "@/utils/toast";
+import { showUndoToast } from "@/utils/undo-toast";
 import { notifyAudioQueued } from "@/hooks/useAudioGenerationJobs";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 
 type UseQueryResult<T> = ReturnType<typeof useQuery<T, Error>>;
 
@@ -152,6 +159,49 @@ export function useUpdateArticle() {
 type ArchiveAction = "archive" | "unarchive";
 
 /**
+ * What useArchiveArticle's mutate takes: an action the user asked for, which
+ * confirms itself with a toast offering Undo, or the undoing of one, which
+ * runs that action's inverse quietly so undoing does not stack a second Undo
+ * toast on the first.
+ */
+type ArchiveRequest = ArchiveAction | { undoing: ArchiveAction };
+
+interface ArchiveContext {
+  previous: [QueryKey, ArticlesResponse | undefined][];
+}
+
+/** Everything that differs between archiving and unarchiving, in one place. */
+const ARCHIVE_ACTIONS: Record<
+  ArchiveAction,
+  {
+    request: (articleId: string) => Promise<void>;
+    success: string;
+    error: string;
+    inverse: ArchiveAction;
+  }
+> = {
+  archive: {
+    request: archiveArticle,
+    success: MESSAGES.SUCCESS.ARTICLE_ARCHIVED,
+    error: MESSAGES.ERROR.ARTICLE_ARCHIVE,
+    inverse: "unarchive",
+  },
+  unarchive: {
+    request: unarchiveArticle,
+    success: MESSAGES.SUCCESS.ARTICLE_UNARCHIVED,
+    error: MESSAGES.ERROR.ARTICLE_UNARCHIVE,
+    inverse: "archive",
+  },
+};
+
+const isUndo = (request: ArchiveRequest): request is { undoing: ArchiveAction } =>
+  typeof request !== "string";
+
+/** The action a request sends to the backend. */
+const actionOf = (request: ArchiveRequest): ArchiveAction =>
+  isUndo(request) ? ARCHIVE_ACTIONS[request.undoing].inverse : request;
+
+/**
  * Archiving from a list removes the card immediately: dismissing an item and
  * watching it sit there until a refetch lands defeats the point. setQueriesData
  * covers every cached Article list (articleKeys.lists()), since the active and archived
@@ -160,17 +210,29 @@ type ArchiveAction = "archive" | "unarchive";
  *
  * The optimistic update does not decrement the pagination total; the onSettled
  * invalidation corrects it on the next fetch.
+ *
+ * Both toasts live on the mutation itself, not on mutate: the optimistic
+ * removal can unmount the caller before the request settles, and TanStack
+ * Query drops mutate-level callbacks once the observer has no listeners left.
+ * The success toast shows in onMutate, before the server answers; onError
+ * reports a failure. Undo still works after the caller unmounts, because
+ * mutate runs without a mounted observer.
  */
 export function useArchiveArticle(articleId: string) {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (action: ArchiveAction) =>
-      action === "archive" ? archiveArticle(articleId) : unarchiveArticle(articleId),
+  const mutation = useMutation<void, Error, ArchiveRequest, ArchiveContext>({
+    mutationFn: (request) => ARCHIVE_ACTIONS[actionOf(request)].request(articleId),
     // One scope per article runs its mutations in order, so an Undo clicked
     // while the archive is in flight cannot reach the backend first.
     scope: { id: `archive-article-${articleId}` },
-    onMutate: async () => {
+    onMutate: async (request) => {
+      if (!isUndo(request)) {
+        showUndoToast(ARCHIVE_ACTIONS[request].success, () =>
+          mutation.mutate({ undoing: request }),
+        );
+      }
+
       await queryClient.cancelQueries({ queryKey: articleKeys.lists() });
 
       const previous = queryClient.getQueriesData<ArticlesResponse>({
@@ -187,15 +249,12 @@ export function useArchiveArticle(articleId: string) {
 
       return { previous };
     },
-    // Hook-level (as opposed to mutate-level) callbacks live on the mutation
-    // itself rather than its observer, so they still run even after the
-    // optimistic removal above has unmounted the button that called mutate.
-    onError: (error, action, context) => {
+    onError: (error, request, context) => {
       context?.previous.forEach(([key, data]) => {
         queryClient.setQueryData(key, data);
       });
       toast.error(
-        `${action === "archive" ? MESSAGES.ERROR.ARTICLE_ARCHIVE : MESSAGES.ERROR.ARTICLE_UNARCHIVE} ${getErrorMessage(error)}`,
+        `${ARCHIVE_ACTIONS[actionOf(request)].error} ${getErrorMessage(error)}`,
       );
     },
     onSettled: () => {
@@ -204,6 +263,8 @@ export function useArchiveArticle(articleId: string) {
       queryClient.invalidateQueries({ queryKey: articleKeys.detail(articleId) });
     },
   });
+
+  return mutation;
 }
 
 export function useCreateArticleByLink() {
