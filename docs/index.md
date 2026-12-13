@@ -16,7 +16,7 @@
 
 - **Tech Stack:** React 19, Vite 8, TypeScript 5, Tailwind v4, React Router v8
 - **Entry Point:** `src/main.tsx` → `App.tsx`
-- **API Base:** `VITE_API_BASE_URL` (default: `http://localhost:3001`)
+- **API Base:** `VITE_API_BASE_URL` in `pnpm dev` (default: `http://localhost:3001`); the page's own origin in every other mode
 
 ---
 
