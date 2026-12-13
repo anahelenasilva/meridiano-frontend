@@ -117,6 +117,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setSession(null);
+    // Queries are keyed by resource, not by user, so a stale cache would show
+    // the previous user's bookmarks to the next login in the same tab.
     queryClient.clear();
 
     if (!clearStoredSession()) {

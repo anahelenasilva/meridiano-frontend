@@ -110,6 +110,8 @@ function useAudioJobsQuery() {
   return useQuery<AudioJobsResponse, Error>({
     queryKey: audioKeys.jobs(),
     queryFn: () => fetchJobsAndSettleWatches(queryClient),
+    // A page that opens should see jobs queued elsewhere (at ingestion, from a
+    // list) since the last fetch, not a list cached minutes ago.
     staleTime: 0,
     refetchInterval: (query) =>
       query.state.data?.jobs.some(isJobInFlight) ? POLL_INTERVAL_MS : false,

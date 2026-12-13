@@ -406,6 +406,8 @@ describe("ArticlesPage bookmark state", () => {
     expect(bookmarkCalls("DELETE")).toHaveLength(0);
   });
 
+  // Only an invalidation of ["articles"] refetches the list the flag lives on,
+  // so without it the icon keeps the state the first response carried.
   it("switches the icon after a toggle, off the refetched articles list", async () => {
     let listCall = 0;
     stubArticlesApi({

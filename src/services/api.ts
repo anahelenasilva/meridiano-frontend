@@ -59,6 +59,8 @@ export const getApiBaseUrl = (): string => {
   return window.location.origin;
 }
 
+// Called on a 401 with a token present: the session is dead. Clearing storage
+// and reloading drops the in-memory query cache and lands on the login form.
 function expireSession(): void {
   clearStoredSession();
   window.location.reload();

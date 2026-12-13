@@ -31,6 +31,7 @@ export function useArticleNeighbours(id: string | undefined): ArticleNeighbours 
   const { filters, query, page } = useArticleFilters();
   const [params] = useSearchParams();
   const scope = readListScope(params);
+  // The same params as the list page's request, so its cached page is a hit.
   const listQuery = { ...query, archiveScope: scope === "archived" ? scope : undefined };
 
   const { data: current } = useArticles(listQuery);
