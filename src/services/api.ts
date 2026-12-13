@@ -122,6 +122,13 @@ type JsonRequestBody<Operation> = Operation extends {
   ? Body
   : undefined;
 
+/**
+ * The success JSON body the generated spec declares for an operation. Use it
+ * to type an endpoint whose path has parameters, which typedApiFetch cannot
+ * take as a literal key.
+ */
+export type ApiResponseBody<P extends ApiPath, M extends ApiMethod<P>> = JsonResponse<ApiOperation<P, M>>;
+
 // Exported for the compile-time probes in api.contract.test-d.ts.
 export function typedApiFetch<P extends ApiPath, M extends ApiMethod<P>>(
   path: P,
@@ -169,26 +176,19 @@ export async function deleteArticle(id: string) {
   return apiFetch<{ success: boolean }>(`/api/articles/${id}`, { method: "DELETE" });
 }
 
-// The backend returns a serialized DBArticle here (and the OpenAPI spec
-// declares no response body at all), not the frontend Article shape, so the
-// call is typed as void rather than lying about what comes back. Callers
-// update their caches from the patch they sent.
 export async function updateArticle(id: string, patch: UpdateArticlePayload) {
-  return apiFetch<void>(`/api/articles/${id}`, {
+  return apiFetch<ApiResponseBody<"/api/articles/{id}", "patch">>(`/api/articles/${id}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
   });
 }
 
-// The backend returns a serialized DBArticle here, not the frontend Article
-// shape (no audio, no has_audio), and nothing consumes the response, so the
-// call is typed as void rather than lying about what comes back.
 export async function archiveArticle(id: string) {
-  return apiFetch<void>(`/api/articles/${id}/archive`, { method: "POST" });
+  return apiFetch<ApiResponseBody<"/api/articles/{id}/archive", "post">>(`/api/articles/${id}/archive`, { method: "POST" });
 }
 
 export async function unarchiveArticle(id: string) {
-  return apiFetch<void>(`/api/articles/${id}/archive`, { method: "DELETE" });
+  return apiFetch<ApiResponseBody<"/api/articles/{id}/archive", "delete">>(`/api/articles/${id}/archive`, { method: "DELETE" });
 }
 
 export async function createArticleByLink(

@@ -1,6 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyResponse, jsonResponse } from "@/test/fetch-stub";
-import { checkBookmark, clearStoredSession, deleteCategory, fetchBookmarks, getApiBaseUrl, removeBookmark, saveNote } from "./api";
+import type { components } from "@/types/api";
+import {
+  archiveArticle,
+  checkBookmark,
+  clearStoredSession,
+  deleteCategory,
+  fetchBookmarks,
+  getApiBaseUrl,
+  removeBookmark,
+  saveNote,
+  unarchiveArticle,
+  updateArticle,
+} from "./api";
 
 const fetchMock = vi.fn();
 
@@ -86,6 +98,56 @@ describe("saveNote", () => {
           content: "hello",
         }),
       }),
+    );
+  });
+});
+
+describe("Article write endpoints", () => {
+  const articleResponse: components["schemas"]["ArticleResponseDto"] = {
+    id: "article-123",
+    title: "Edited title",
+    url: "https://example.com/a",
+    feed_profile: "default",
+    feed_source: "Example",
+    published_date: "2026-12-01T00:00:00.000Z",
+    created_at: "2026-12-01T00:00:00.000Z",
+    raw_content: "body",
+    archived_at: null,
+  };
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    localStorage.clear();
+  });
+
+  it("updateArticle PATCHes the Article and resolves with the ArticleResponseDto", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(articleResponse));
+
+    await expect(updateArticle("article-123", { title: "Edited title" })).resolves.toEqual(articleResponse);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/articles/article-123"),
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ title: "Edited title" }) }),
+    );
+  });
+
+  it("archiveArticle POSTs to the archive path and resolves with the ArticleResponseDto", async () => {
+    const archived = { ...articleResponse, archived_at: "2026-12-13T10:00:00.000Z" };
+    fetchMock.mockResolvedValue(jsonResponse(archived, 201));
+
+    await expect(archiveArticle("article-123")).resolves.toEqual(archived);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/articles/article-123/archive"),
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("unarchiveArticle DELETEs the archive path and resolves with the ArticleResponseDto", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(articleResponse));
+
+    await expect(unarchiveArticle("article-123")).resolves.toEqual(articleResponse);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/articles/article-123/archive"),
+      expect.objectContaining({ method: "DELETE" }),
     );
   });
 });

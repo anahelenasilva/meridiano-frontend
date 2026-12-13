@@ -83,7 +83,8 @@ export function writeArticleToCaches(
  * bookmarks, so the edit shows without a refetch, then invalidates its detail,
  * the Article lists and the bookmarks so the server's copy replaces it. Lists
  * are invalidated, not patched (see `writeArticleToCaches`). The edit response
- * is not written: the backend returns a bare DBArticle, not the Article shape.
+ * is not written: it is an ArticleResponseDto, not the frontend Article shape
+ * (no audio, summary, HTML content, Note or bookmark state).
  */
 export function writeArticleEdit(queryClient: QueryClient, id: string, change: ArticleChange) {
   writeArticleToCaches(queryClient, id, change);

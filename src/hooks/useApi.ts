@@ -174,7 +174,7 @@ interface ArchiveContext {
 const ARCHIVE_ACTIONS: Record<
   ArchiveAction,
   {
-    request: (articleId: string) => Promise<void>;
+    request: (articleId: string) => Promise<unknown>;
     success: string;
     error: string;
     inverse: ArchiveAction;
@@ -221,7 +221,7 @@ const actionOf = (request: ArchiveRequest): ArchiveAction =>
 export function useArchiveArticle(articleId: string) {
   const queryClient = useQueryClient();
 
-  const mutation = useMutation<void, Error, ArchiveRequest, ArchiveContext>({
+  const mutation = useMutation<unknown, Error, ArchiveRequest, ArchiveContext>({
     mutationFn: (request) => ARCHIVE_ACTIONS[actionOf(request)].request(articleId),
     // One scope per article runs its mutations in order, so an Undo clicked
     // while the archive is in flight cannot reach the backend first.
