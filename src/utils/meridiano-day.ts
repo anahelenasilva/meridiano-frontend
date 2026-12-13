@@ -46,27 +46,28 @@ export function localDayString(day: Date): string {
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * The local noon of a bare `yyyy-MM-dd`, or `undefined` when `value` is not one
- * or names no calendar day, such as `2026-02-30`.
+ * The local noon of the day a `BARE_DAY` match names, or `undefined` when it
+ * names no calendar day, such as `2026-02-30`.
  */
-function parseBareDay(value: string): Date | undefined {
-  const bare = BARE_DAY.exec(value);
-  if (!bare) return undefined;
+function localNoonOfBareDay(bare: RegExpExecArray): Date | undefined {
   const [, year, month, day] = bare;
   const local = localNoon(Number(year), Number(month), Number(day));
   return local.getMonth() === Number(month) - 1 ? local : undefined;
 }
 
 /**
- * The Meridiano Day a date input's `yyyy-MM-dd` names, as the bare
- * `yyyy-MM-dd` an Article's `published_date` holds, or `undefined` when the
- * value names no calendar day. It never passes through an instant, so the day
- * stays the one entered whatever the browser's zone.
+ * The Meridiano Day a date input's `yyyy-MM-dd` names, as that same bare
+ * `yyyy-MM-dd`, or `undefined` when the value is not one or names no calendar
+ * day. The server sends `published_date` as an instant, but a bare day in its
+ * place shows as that day through `formatMeridiano`. It never passes through
+ * an instant, so the day stays the one entered whatever the browser's zone.
  */
 export function meridianoDayOf(value: string): string | undefined {
-  const day = parseBareDay(value);
+  const bare = BARE_DAY.exec(value);
+  const day = bare ? localNoonOfBareDay(bare) : undefined;
   return day ? localDayString(day) : undefined;
 }
+
 // Timestamp text with a space or `T` separator and an optional zone: Postgres
 // text such as `2026-10-26 01:00:00` or `2026-10-26 01:00:00.5+00`, and ISO
 // instants such as `2026-10-26T01:00:00Z`.
@@ -97,8 +98,9 @@ function parseInstant(value: string): Date {
  */
 export function formatMeridiano(value: string | null | undefined, pattern: string): string {
   if (!value) return "";
-  if (BARE_DAY.test(value)) {
-    const day = parseBareDay(value);
+  const bare = BARE_DAY.exec(value);
+  if (bare) {
+    const day = localNoonOfBareDay(bare);
     return day ? format(day, pattern) : "";
   }
   const instant = parseInstant(value);
