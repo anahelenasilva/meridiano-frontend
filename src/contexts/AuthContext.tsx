@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { login, setAuthToken, clearAuthToken, clearStoredSession } from '@/services/api';
+import { login, setAuthToken, clearStoredSession } from '@/services/api';
 import { User } from '@/types/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import React, { Component, createContext, useContext, useState, type ReactNode } from 'react';
@@ -123,11 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // the previous user's bookmarks to the next login in the same tab.
     queryClient.clear();
 
-    try {
-      clearAuthToken();
-      localStorage.removeItem('meridiano_user');
-    } catch (error) {
-      console.error('Failed to clear auth data from localStorage:', error);
+    if (!clearStoredSession()) {
+      console.error('Failed to clear auth data from localStorage');
     }
   };
 

@@ -28,13 +28,13 @@ export function setAuthToken(token: string) {
   localStorage.setItem("auth_token", token);
 }
 
-export function clearAuthToken() {
+function clearAuthToken() {
   localStorage.removeItem("auth_token");
 }
 
-// Removes the token and the user login saved. Storage can throw (a browser
-// that blocks it, say); the session is then gone anyway, so it returns false
-// rather than throwing.
+// Removes the token and the user that login saved. Storage can throw (a
+// browser that blocks it, say); it then returns false instead of throwing, so
+// a caller can log the failure and carry on.
 export function clearStoredSession(): boolean {
   try {
     clearAuthToken();
