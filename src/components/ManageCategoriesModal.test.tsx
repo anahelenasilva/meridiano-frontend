@@ -111,7 +111,6 @@ describe("ManageCategoriesModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete news/i }));
     expect(screen.getByText(/delete "news"/i)).toBeInTheDocument();
 
-    // No delete request fired yet.
     expect(
       fetchMock.mock.calls.some(
         ([, opts]) => (opts?.method || "").toUpperCase() === "DELETE",

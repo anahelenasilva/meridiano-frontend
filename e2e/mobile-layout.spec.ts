@@ -4,11 +4,6 @@ import { SIGNED_OUT } from "./e2e-target";
 import { expect, test } from "./fixtures";
 import { TRANSCRIPTION } from "./mock-data";
 
-// Each row is one page checked at a phone width. The viewport sizes and the
-// signed-in session come from the projects in playwright.config.ts, so a row
-// runs once per viewport project. Every page loads from the mocked /api
-// answers in e2e/mock-data.ts; a row that opens a page needing more adds them
-// with `answers`.
 interface PageRow {
   /** Page name, shown in the test title. */
   page: string;
@@ -56,7 +51,6 @@ const PAGES: PageRow[] = [
   {
     page: "YouTube Transcription detail",
     route: "/youtube-transcriptions",
-    // Channel groups start collapsed, so open the mocked channel first.
     reveal: (page) =>
       page.getByRole("button", { name: new RegExp(`^${TRANSCRIPTION.channelName}`) }).click(),
     openFirst: 'a[href^="/youtube-transcriptions/"]',
@@ -86,8 +80,6 @@ async function expectFitsViewport(page: Page, row: PageRow) {
     ).toBeVisible();
     const href = await firstItem.getAttribute("href");
     await firstItem.click();
-    // The list page's own heading is still on screen until the route changes,
-    // so wait for the item's URL before looking for the detail heading.
     await expect(page).toHaveURL(href!);
   }
 

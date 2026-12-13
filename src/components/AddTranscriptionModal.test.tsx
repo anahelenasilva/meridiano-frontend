@@ -44,8 +44,6 @@ beforeEach(() => {
   vi.mocked(toast.info).mockReset();
 });
 
-// Fills the URL textarea, picks the only available channel, and clicks
-// submit. Returns the onOpenChange spy so callers can assert on it.
 async function renderAndSubmit(rawUrls = "https://youtu.be/aaa") {
   const onOpenChange = vi.fn();
   render(<AddTranscriptionModal open onOpenChange={onOpenChange} />);
@@ -182,8 +180,6 @@ describe("AddTranscriptionModal", () => {
       );
     });
 
-    // An empty batch used to read "Queued 0." on a green success toast, which
-    // told the user the opposite of what happened.
     it("reports an empty batch as info rather than success", async () => {
       mutateAsync.mockResolvedValue({
         accepted: [],

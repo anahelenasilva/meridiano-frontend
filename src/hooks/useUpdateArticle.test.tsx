@@ -33,15 +33,8 @@ const baseArticle: Article = {
   is_bookmarked: false,
 };
 
-/**
- * The server keeps serving the pre-edit article. Reads are frozen once the
- * PATCH lands so the assertions cannot be satisfied by the invalidation
- * refetch: what they observe is the cache write itself, which is the whole
- * point of the fix.
- */
 function stubServerFrozenAfterSave() {
   let saved = false;
-  // Once saved, a read never settles: no refetch can repaint the views.
   const read = (body: () => unknown) => () =>
     saved ? new Promise<Response>(() => {}) : jsonResponse(body());
 
@@ -128,7 +121,6 @@ describe("useUpdateArticle cache propagation", () => {
     const routes = stubServerFrozenAfterSave();
     renderHarness();
 
-    // Both views start on the server's copy.
     await waitFor(() => expect(detailTitle()).toHaveTextContent("Original Title"));
     await waitFor(() => expect(bookmarksList()).toHaveTextContent("Original Title"));
 

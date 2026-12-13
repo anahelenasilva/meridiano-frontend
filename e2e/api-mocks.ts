@@ -13,10 +13,6 @@ import type {
 import type { FailedTranscriptionJob } from "../src/services/api";
 import { E2E_ORIGIN } from "./e2e-target";
 
-// The e2e suite's only test double: every /api request the page makes is
-// answered here, at the HTTP edge. A request with no answer gets a 501 and is
-// recorded, and the fixture fails the test naming it.
-
 type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /** "GET /api/articles/{id}": every method and path the backend's spec declares. */
@@ -26,8 +22,6 @@ export type Endpoint = {
   }[HttpMethod];
 }[keyof paths];
 
-// The success JSON body the spec declares for an operation, or unknown when
-// it declares none. Same rule as typedApiFetch in src/services/api.ts.
 type SpecBody<Operation> = Operation extends {
   responses: { 200: { content: { "application/json": infer Body } } };
 }
@@ -36,11 +30,6 @@ type SpecBody<Operation> = Operation extends {
     ? Body
     : unknown;
 
-/**
- * Bodies for the endpoints whose spec declares no response body yet. These are
- * the app's own response types from src/types, the shapes the app parses.
- * When the spec starts declaring a body, the spec's type wins.
- */
 interface AppBodies {
   "GET /api/articles/{id}": ArticleDetailResponse;
   "GET /api/profiles": string[];
@@ -79,7 +68,6 @@ export function endpointPattern(path: string): RegExp {
   return new RegExp(`^${escaped.replace(/\{[^}]+\}/g, "[^/]+")}$`);
 }
 
-/** "GET /api/articles/{id}" as its method and the pattern its URLs match. */
 function parseEndpoint(endpoint: Endpoint): { method: string; pattern: RegExp } {
   const [method, path] = endpoint.split(" ");
   return { method, pattern: endpointPattern(path) };

@@ -5,8 +5,6 @@ import { toast } from '@/utils/toast';
 import { FileText } from 'lucide-react';
 import { useState } from 'react';
 
-// Rendered by App's auth gate in place of the routes. A successful login flips
-// isAuthenticated and App swaps in the routes at the current URL.
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -22,15 +20,12 @@ export default function LoginPage() {
     } catch (error) {
       const errorMessage = getErrorMessage(error);
 
-      // Check for specific error types
       if (error instanceof ApiError) {
-        // Check for 401 status first (invalid credentials)
         if (error.status === 401) {
           toast.error(MESSAGES.ERROR.LOGIN_FAILED);
           return;
         }
 
-        // Email not verified - use tighter match (verify or not verified)
         if (errorMessage.toLowerCase().includes('verify') ||
           errorMessage.toLowerCase().includes('not verified')) {
           toast.error(MESSAGES.ERROR.EMAIL_NOT_VERIFIED);
@@ -38,7 +33,6 @@ export default function LoginPage() {
         }
       }
 
-      // Fallback to generic error message
       toast.error(MESSAGES.ERROR.GENERIC);
     } finally {
       setIsLoading(false);

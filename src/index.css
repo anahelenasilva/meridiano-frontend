@@ -2,7 +2,6 @@
 @config "../tailwind.config.js";
 @plugin "@tailwindcss/typography";
 
-/* Maps prose colors to the theme tokens, so `prose` follows light and dark mode without `prose-invert`. */
 .prose {
   --tw-prose-body: hsl(var(--foreground) / 0.9);
   --tw-prose-headings: hsl(var(--foreground));
@@ -57,7 +56,6 @@
     --background: 30 5% 96%;
     --foreground: 30 5% 10%;
 
-    /* The nav sidebar and mobile header. Matches the background in light mode, sits darker in dark mode. */
     --sidebar: var(--background);
 
     --card: 0 0% 100%;

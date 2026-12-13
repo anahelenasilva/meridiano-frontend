@@ -3,15 +3,11 @@ import type { Article, YouTubeTranscription } from "../src/types";
 import type { ApiMocks } from "./api-mocks";
 import { E2E_USER } from "./e2e-target";
 
-// The fixed data every e2e page loads from. The lists behind the detail rows
-// always hold an item, so a detail row always has something to open.
-
 type ArticleListItem = components["schemas"]["ArticleListItemDto"];
 
 const LONG_TITLE =
   "A deliberately long article title that has to wrap on a phone screen without pushing the page sideways";
 
-// The fields the articles list and the article detail page both show.
 const ARTICLE_FIELDS = {
   id: "e2e-article-1",
   title: LONG_TITLE,

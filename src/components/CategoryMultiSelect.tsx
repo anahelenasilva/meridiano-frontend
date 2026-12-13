@@ -21,12 +21,6 @@ interface CategoryMultiSelectProps {
   disabled?: boolean;
 }
 
-/**
- * Reusable category picker: search existing categories, create a new one
- * inline when the typed name has no match, and manage the selection as
- * removable, color-swatched badges. Shared by any form that assigns
- * categories to an entity (e.g. Add-Channel).
- */
 export function CategoryMultiSelect({ selected, onChange, disabled }: CategoryMultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");

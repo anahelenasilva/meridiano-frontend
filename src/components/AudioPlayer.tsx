@@ -6,9 +6,6 @@ interface AudioPlayerProps {
   audio: AudioData;
 }
 
-/**
- * Formats bytes to human-readable file size
- */
 function formatFileSize(bytes: number): string {
   if (bytes <= 0) return '0 B';
   const k = 1024;
@@ -17,9 +14,6 @@ function formatFileSize(bytes: number): string {
   return Math.round((bytes / (k ** i)) * 10) / 10 + ' ' + sizes[i];
 }
 
-/**
- * Formats seconds to MM:SS format
- */
 function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
@@ -68,7 +62,6 @@ export default function AudioPlayer({ audio }: AudioPlayerProps) {
         </div>
       ) : (
         <>
-          {/* Audio Player */}
           <div className="mb-4">
             <audio
               ref={audioRef}
@@ -78,7 +71,6 @@ export default function AudioPlayer({ audio }: AudioPlayerProps) {
             />
           </div>
 
-          {/* Metadata */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-sm text-muted-foreground">
             {audio.duration_seconds !== undefined && audio.duration_seconds > 0 && (
               <div className="flex items-center gap-2">

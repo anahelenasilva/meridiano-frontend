@@ -2,8 +2,6 @@ import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider, useTheme } from "./ThemeContext";
 
-// Records what the provider hands its children on every render pass, so the
-// test can assert the very first one rather than the settled value.
 const renderedThemes: string[] = [];
 
 function ThemeProbe() {

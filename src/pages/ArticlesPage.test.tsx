@@ -141,8 +141,6 @@ describe("ArticlesPage audio badge", () => {
     expect(screen.queryByText("Failed")).not.toBeInTheDocument();
   });
 
-  // The badge sits next to the card's stretched link rather than inside it,
-  // so the route is read off the link the badge shares a card with.
   it("sits on a card whose link points at the article's detail route", async () => {
     stubArticlesApi({
       audioJobs: () =>
@@ -259,10 +257,6 @@ describe("ArticlesPage follows Audio Generation Jobs without a reload", () => {
     }
   });
 
-  /**
-   * A fake backend for the Add Article flow: once the article is added, the
-   * list holds it and the jobs list holds its queued Audio Generation Job.
-   */
   function installAddRoutes() {
     let added = false;
     fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
@@ -350,8 +344,6 @@ describe("ArticlesPage bookmark state", () => {
     fetchMock.mockReset();
   });
 
-  // The card's bookmark control has no accessible name, so it is reached
-  // through the icon it renders, the same way ArticleCard.test.tsx does.
   function bookmarkButton(container: HTMLElement) {
     const icon = container.querySelector(".lucide-bookmark-check, .lucide-bookmark");
     return icon?.closest("button") as HTMLButtonElement;
@@ -388,9 +380,6 @@ describe("ArticlesPage bookmark state", () => {
     expect(container.querySelector(".lucide-bookmark")).not.toBeNull();
   });
 
-  // The bug this issue is about: state used to come from the first page of
-  // /api/bookmarks, so an article bookmarked past the 100th looked unbookmarked
-  // and the toggle added it again instead of removing it.
   it("removes the bookmark of a bookmarked article instead of adding it again", async () => {
     stubArticlesApi({
       list: () =>
@@ -417,8 +406,6 @@ describe("ArticlesPage bookmark state", () => {
     expect(bookmarkCalls("DELETE")).toHaveLength(0);
   });
 
-  // Only an invalidation of ["articles"] refetches the list the flag lives on,
-  // so without it the icon keeps the state the first response carried.
   it("switches the icon after a toggle, off the refetched articles list", async () => {
     let listCall = 0;
     stubArticlesApi({
@@ -669,9 +656,6 @@ describe("ArticlesPage archive view", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: /^archive$/i })[0]);
 
-    // Prove the optimistic removal actually ran before asserting the rollback
-    // put the card back: without this, the test can't tell a real
-    // remove-then-restore cycle from optimistic removal never happening at all.
     await waitFor(() =>
       expect(screen.queryByText("Article One")).not.toBeInTheDocument(),
     );
@@ -729,7 +713,6 @@ describe("ArticlesPage page past the end of the list", () => {
     return <button onClick={() => navigate(-1)}>go back</button>;
   }
 
-  /** Entered from /briefings, so Back has somewhere to land that is not the list. */
   function renderList(url: string, archiveScope?: "active" | "archived") {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     let location = "";
@@ -754,8 +737,6 @@ describe("ArticlesPage page past the end of the list", () => {
   }
 
   it("settles on the last page when the URL asks for one past the end", async () => {
-    // 20 articles, so the ?page=2 the user was on after archiving the 21st is
-    // empty and the pager has hidden itself.
     stubArticlesApi({ list: pagedList(() => 20) });
     const view = renderList("/articles?page=2");
 
@@ -770,8 +751,6 @@ describe("ArticlesPage page past the end of the list", () => {
 
     fireEvent.click(screen.getByText("go back"));
 
-    // Pushing instead would step Back onto ?page=2 and clamp forward again,
-    // leaving the user on /articles.
     await waitFor(() => expect(view.location()).toBe("/briefings"));
   });
 

@@ -45,10 +45,6 @@ export function localDayString(day: Date): string {
 
 const BARE_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/**
- * The local noon of the day a `BARE_DAY` match names, or `undefined` when it
- * names no calendar day, such as `2026-02-30`.
- */
 function localNoonOfBareDay(bare: RegExpExecArray): Date | undefined {
   const [, year, month, day] = bare;
   const local = localNoon(Number(year), Number(month), Number(day));

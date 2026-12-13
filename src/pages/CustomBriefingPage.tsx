@@ -63,7 +63,6 @@ export default function CustomBriefingPage() {
   const currentPage = data?.pagination?.page ?? 1;
   const profiles = profilesData ?? [];
   const sources = data?.available_sources ?? [];
-  // Until the user picks one, default to the profile most of the selected articles share.
   const feedProfile = selectedFeedProfile || mostCommonProfile(selectedArticles) || profiles[0] || "";
 
   const selectedIds = useMemo(() => new Set(selectedArticles.map((a) => a.id)), [selectedArticles]);
@@ -71,7 +70,6 @@ export default function CustomBriefingPage() {
   useEffect(() => {
     if (jobData?.state === "completed" && jobData.result?.briefingId) {
       const customTitle = jobData.result.customTitle ?? jobData.result.custom_title ?? null;
-      // replace: Back from the new briefing should not return to the form.
       navigate(`/briefings/${jobData.result.briefingId}`, {
         replace: true,
         state: { customTitle: customTitle?.trim() || null },

@@ -37,11 +37,6 @@ interface AddTranscriptionModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/**
- * One toast line covering all three outcomes of a batch. A clean batch spells
- * out what was queued and why; once anything is skipped or rejected the line
- * turns into one short clause per outcome, each carrying its own reason.
- */
 function summarizeEnqueueResult(result: EnqueueTranscriptionsResponse): string {
   const { accepted, skipped, rejected } = result;
 
@@ -105,7 +100,6 @@ export default function AddTranscriptionModal({
         generateAudio,
       });
 
-      // Nothing queued is not a success: every URL was a duplicate or unreadable.
       const notify = result.accepted.length > 0 ? toast.success : toast.info;
       notify(summarizeEnqueueResult(result));
       onOpenChange(false);

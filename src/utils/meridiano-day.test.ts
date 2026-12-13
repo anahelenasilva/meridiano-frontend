@@ -15,7 +15,6 @@ import {
 const LATE_ON_OCT_25_IN_SAO_PAULO = new Date("2026-10-26T01:00:00Z");
 
 describe("meridiano-day", () => {
-  // The spec pins its own zone so it fails on a Brazilian machine too.
   pinZone("Europe/Lisbon");
 
   it("reads the Sao Paulo calendar day, not the UTC one", () => {

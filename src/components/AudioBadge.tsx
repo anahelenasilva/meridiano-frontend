@@ -27,12 +27,6 @@ const STATE_CONFIG: Record<Exclude<AudioBadgeState, "none">, { label: string; ti
   },
 };
 
-/**
- * Renders nothing for "none". Otherwise a presentational badge, like
- * CategoryBadge/CustomPromptBadge: it relies on the row it's placed in
- * already linking to the item's detail page, rather than nesting its own
- * anchor inside that row's link.
- */
 export function AudioBadge({ state }: AudioBadgeProps) {
   if (state === "none") return null;
 

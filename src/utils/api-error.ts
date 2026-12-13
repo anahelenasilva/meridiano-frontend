@@ -50,7 +50,6 @@ export function parseErrorResponse(
   statusText: string,
   body: string
 ): ApiError {
-  // Default message based on HTTP status
   const defaultMessages: Record<number, string> = {
     400: 'Invalid request',
     401: 'Authentication required',
@@ -68,13 +67,11 @@ export function parseErrorResponse(
   let message = defaultMessages[status] || `Request failed (${status})`;
   let errorData: Record<string, unknown> | null = null;
 
-  // Try to parse as JSON
   if (body) {
     const parsed = tryParseJson(body);
     if (isRecord(parsed)) {
       errorData = parsed;
 
-      // Extract message from various common formats
       if (typeof parsed.message === 'string') {
         message = parsed.message;
       } else if (Array.isArray(parsed.message) && parsed.message.some((m) => typeof m === 'string')) {
@@ -87,7 +84,6 @@ export function parseErrorResponse(
           message = errorObj.message;
         }
       } else if (Array.isArray(parsed.errors) && parsed.errors.length > 0) {
-        // Handle validation error arrays
         const firstError = parsed.errors[0];
         if (typeof firstError === 'string') {
           message = firstError;
@@ -104,8 +100,6 @@ export function parseErrorResponse(
         message = parsed.detail;
       }
     } else if ((parsed === undefined || parsed === null) && body.length < 200) {
-      // Not JSON (or JSON null), use the body as-is if it's a reasonable length.
-      // A JSON number, string or boolean keeps the status message.
       message = body;
     }
   }
@@ -123,12 +117,10 @@ export function getErrorMessage(error: unknown): string {
   }
 
   if (error instanceof Error) {
-    // Check if it's a fetch error or network error
     if (error.message.includes('fetch') || error.message.includes('network')) {
       return 'Network error. Please check your connection';
     }
 
-    // Check if the message looks like JSON (common mistake)
     if (error.message.startsWith('{') || error.message.startsWith('[')) {
       const parsed = tryParseJson(error.message);
       if (isRecord(parsed)) {

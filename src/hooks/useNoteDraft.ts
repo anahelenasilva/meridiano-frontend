@@ -6,14 +6,12 @@ import { getErrorMessage } from "@/utils/api-error";
 // The separator POST /api/notes/append puts before the text it adds.
 const NOTE_SEPARATOR = "\n\n";
 
-/** How an Ask Turn reads once it is saved to a Note: the question, a blank line, the answer. */
 function formatAskTurn(question: string, answer: string) {
   return `**Q:** ${question}\n\n${answer}`;
 }
 
 interface DraftState {
   sourceId: string;
-  /** The saved Note this draft last saw, as the page passed it in. */
   saved: string;
   text: string;
 }
@@ -22,17 +20,12 @@ function hasUnsavedTyping(state: DraftState) {
   return state.text !== state.saved;
 }
 
-/**
- * A new source resets the draft; a new saved Note replaces the draft only when
- * there is no unsaved typing. Typing is never dropped for an outside change.
- */
 function reseed(state: DraftState, sourceId: string, saved: string): DraftState {
   const keepTyping =
     state.sourceId === sourceId && hasUnsavedTyping(state) && state.text !== saved;
   return { sourceId, saved, text: keepTyping ? state.text : saved };
 }
 
-/** Puts an Ask Turn the server has appended into the draft. */
 function mergeAskTurn(
   state: DraftState,
   sourceId: string,
@@ -96,8 +89,6 @@ export function useNoteDraft({ sourceType, sourceId, note }: UseNoteDraftOptions
     try {
       const result = await saveNoteMutation.mutateAsync({ sourceType, sourceId, content });
       const text = result.note?.content ?? "";
-      // Typing or an Ask Turn that reached the draft while Save was in flight is not in
-      // what Save stored, so it stays.
       setState((previous) =>
         previous.sourceId === sourceId && previous.text === sent ? { ...previous, text } : previous,
       );

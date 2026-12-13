@@ -9,9 +9,6 @@ import { useArticleNeighbours } from "./useArticleNeighbours";
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-// A small backend: 45 active Articles a1..a45, newest first, where the odd
-// ones are Tech; and 3 archived Articles z1..z3. It pages and filters the way
-// the list endpoint does, so the hook's real requests decide what comes back.
 const ACTIVE = Array.from({ length: 45 }, (_, i) => `a${i + 1}`);
 const ARCHIVED = ["z1", "z2", "z3"];
 
@@ -131,7 +128,6 @@ describe("useArticleNeighbours", () => {
   it("sends the list's filters and keeps them on each neighbour's URL", async () => {
     const result = renderNeighbours("/articles/a9?category=Tech&direction=asc");
 
-    // Tech, oldest first: a45, a43, ... a11, a9, a7 fill page 1.
     await waitFor(() =>
       expect(hrefs(result)).toEqual({
         prev: "/articles/a11?category=Tech&direction=asc",

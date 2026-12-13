@@ -21,10 +21,6 @@ interface EditChannelCategoriesModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/**
- * Edits a single channel's category assignment via the replace-the-set
- * endpoint, reusing the multi-select shared with the Add-Channel flow.
- */
 export default function EditChannelCategoriesModal({
   channel,
   onOpenChange,
@@ -32,7 +28,6 @@ export default function EditChannelCategoriesModal({
   const [categories, setCategories] = useState<Category[]>(channel?.categories ?? []);
   const setChannelCategories = useSetChannelCategories();
 
-  // Re-seed the selection whenever the modal opens on a channel.
   const [seededFrom, setSeededFrom] = useState(channel);
   if (channel !== seededFrom) {
     setSeededFrom(channel);

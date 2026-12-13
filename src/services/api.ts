@@ -20,7 +20,6 @@ import {
 import type { components, paths } from "@/types/api";
 import { parseErrorResponse } from "@/utils/api-error";
 
-// localStorage key for the user login saved; the token lives under "auth_token".
 export const STORED_USER_KEY = "meridiano_user";
 
 function getAuthToken(): string | null {
@@ -60,8 +59,6 @@ export const getApiBaseUrl = (): string => {
   return window.location.origin;
 }
 
-// Called on a 401 with a token present: the session is dead. Clearing storage
-// and reloading drops the in-memory query cache and lands on the login form.
 function expireSession(): void {
   clearStoredSession();
   window.location.reload();
@@ -129,7 +126,6 @@ type JsonRequestBody<Operation> = Operation extends {
  */
 export type ApiResponseBody<P extends ApiPath, M extends ApiMethod<P>> = JsonResponse<ApiOperation<P, M>>;
 
-// Exported for the compile-time probes in api.contract.test-d.ts.
 export function typedApiFetch<P extends ApiPath, M extends ApiMethod<P>>(
   path: P,
   method: M,
@@ -147,7 +143,6 @@ function toQuery(params: Record<string, unknown>): string {
   return "?" + new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString();
 }
 
-// ===== Auth =====
 export async function login(email: string, password: string) {
   return apiFetch<{ access_token: string; user: { id: string; email: string; username: string } }>("/api/auth/login", {
     method: "POST",
@@ -155,12 +150,10 @@ export async function login(email: string, password: string) {
   });
 }
 
-// ===== Profiles =====
 export async function fetchProfiles() {
   return apiFetch<string[]>("/api/profiles");
 }
 
-// ===== Articles =====
 export async function fetchArticles(params: ArticlesQueryParams = {}) {
   const { archiveScope, ...rest } = params;
   return apiFetch<ArticlesResponse>(
@@ -264,8 +257,6 @@ export async function uploadArticleMarkdown(
   return addArticleFromMarkdown(s3Key, feedProfile, customPrompt, generateAudio);
 }
 
-// ===== Audio =====
-
 export async function fetchAudioLibrary(page = 1, perPage = 20) {
   return apiFetch<AudioLibraryResponse>(`/api/audio${toQuery({ page, per_page: perPage })}`);
 }
@@ -291,8 +282,6 @@ export async function generateTranscriptionAudio(transcriptionId: string): Promi
   });
 }
 
-// ===== Bookmarks =====
-
 export async function fetchBookmarks(page = 1, perPage = 20) {
   return apiFetch<BookmarksResponse>(`/api/bookmarks${toQuery({ page, per_page: perPage })}`);
 }
@@ -313,9 +302,6 @@ export async function removeBookmark(articleId: string) {
 export async function checkBookmark(articleId: string) {
   return apiFetch<{ bookmarked: boolean }>(`/api/bookmarks/check/${articleId}`);
 }
-
-// ===== Briefings =====
-
 
 export async function fetchBriefings(feedProfile?: string) {
   return apiFetch<BriefingsResponse>(`/api/briefings${toQuery({ feedProfile: feedProfile || "" })}`);
@@ -355,7 +341,6 @@ export async function updateBriefingTitle(id: string, customTitle: string) {
   });
 }
 
-// ===== YouTube Channels =====
 export async function fetchChannels() {
   return apiFetch<YouTubeChannel[]>("/api/youtube/channels");
 }
@@ -381,8 +366,6 @@ export async function setChannelCategories(channelId: string, categoryNames: str
   });
 }
 
-// ===== YouTube Categories =====
-
 export async function fetchCategories() {
   return apiFetch<CategoryWithCount[]>("/api/youtube/categories");
 }
@@ -404,8 +387,6 @@ export async function renameCategory(id: string, name: string) {
 export async function deleteCategory(id: string) {
   return apiFetch<{ success: boolean }>(`/api/youtube/categories/${id}`, { method: "DELETE" });
 }
-
-// ===== YouTube Transcriptions =====
 
 export async function fetchTranscriptions() {
   return apiFetch<YouTubeTranscriptionsResponse>("/api/youtube/transcriptions");
@@ -457,14 +438,10 @@ export async function deleteTranscription(id: string) {
   return apiFetch<{ success: boolean }>(`/api/youtube/transcriptions/${id}`, { method: "DELETE" });
 }
 
-// ===== Feedback =====
-
 /** The server files the feedback as a GitHub issue and returns its number and URL. */
 export async function submitFeedback(message: string, pageContext?: string) {
   return typedApiFetch("/api/feedback", "post", { message, pageContext });
 }
-
-// ===== Notes =====
 
 export async function saveNote(
   sourceType: "article" | "transcription",
@@ -490,8 +467,6 @@ export async function appendToNote(
     content,
   });
 }
-
-// ===== Ask =====
 
 export type AskTurnInput = components["schemas"]["AskTurnDto"];
 export type AskResponse = components["schemas"]["AskResponseDto"];

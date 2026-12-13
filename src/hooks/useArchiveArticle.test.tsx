@@ -167,7 +167,6 @@ describe("useArchiveArticle", () => {
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
 
-    // The list drops the archived card, so its button is gone by the time Undo is clicked.
     unmount();
     render(vi.mocked(toast.success).mock.calls[0][0]);
     fireEvent.click(screen.getByRole("button", { name: /undo/i }));

@@ -24,7 +24,6 @@ function renderFilters(url: string) {
 const LATE_ON_OCT_25_IN_SAO_PAULO = new Date("2026-10-26T01:00:00Z");
 
 describe("useArticleFilters date presets", () => {
-  // The spec pins its own zone so it fails on a Brazilian machine too.
   pinZone("Europe/Lisbon");
 
   afterEach(() => {

@@ -16,10 +16,6 @@ interface ArticleCardProps {
   isBookmarked?: boolean;
   variant?: "feed" | "compact";
   audioState?: AudioBadgeState;
-  /**
-   * The list context's query string the detail URL carries, so its prev/next rail walks the
-   * list the card sits in. Only the Articles list and the Archive pass one.
-   */
   listSearch?: string;
 }
 

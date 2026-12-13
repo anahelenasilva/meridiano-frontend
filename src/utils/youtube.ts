@@ -10,27 +10,22 @@ export function getYoutubeVideoId(url: string): string | null {
   if (!url) return null;
 
   try {
-    // Handle youtu.be short URLs
     const youtuBeMatch = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
     if (youtuBeMatch) {
       return youtuBeMatch[1];
     }
 
-    // Handle youtube.com URLs
     const urlObj = new URL(url);
 
-    // Check for watch?v= format
     if (urlObj.searchParams.has('v')) {
       return urlObj.searchParams.get('v');
     }
 
-    // Check for embed/ format
     const embedMatch = urlObj.pathname.match(/\/embed\/([a-zA-Z0-9_-]{11})/);
     if (embedMatch) {
       return embedMatch[1];
     }
 
-    // Check for /v/ format
     const vMatch = urlObj.pathname.match(/\/v\/([a-zA-Z0-9_-]{11})/);
     if (vMatch) {
       return vMatch[1];
@@ -38,7 +33,6 @@ export function getYoutubeVideoId(url: string): string | null {
 
     return null;
   } catch {
-    // Invalid URL
     return null;
   }
 }

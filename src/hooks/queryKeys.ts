@@ -1,15 +1,5 @@
 import type { ArticlesQueryParams } from "@/types";
 
-/**
- * The query key module: every TanStack Query key the app reads, writes or
- * invalidates is built here, so a key renamed in one place is renamed
- * everywhere. `eslint.config.mjs` fails on a literal key array outside this
- * file.
- *
- * A builder whose params are optional returns, without them, the partial key
- * that matches every entry of that resource, for invalidation.
- */
-
 export const articleKeys = {
   /**
    * The Article detail key. Without `includeAudio` it is a partial key that

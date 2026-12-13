@@ -22,15 +22,9 @@ const saveButtonLabel = { idle: "Save to note", saving: "Saving...", saved: "Sav
 interface AskPanelProps {
   sourceType: SourceType;
   sourceId: string;
-  /** Adds a turn to the source's Note; rejects when that fails. Usually `useNoteDraft`'s `addAskTurn`. */
   addTurnToNote: (question: string, answer: string) => Promise<void>;
 }
 
-/**
- * Questions about one source's text, answered by the chat model. The turns live
- * in this component's state only, so render it with `key={sourceId}` to start a
- * fresh Ask when the page switches source.
- */
 export function AskPanel({ sourceType, sourceId, addTurnToNote }: AskPanelProps) {
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const [question, setQuestion] = useState("");
@@ -81,7 +75,6 @@ export function AskPanel({ sourceType, sourceId, addTurnToNote }: AskPanelProps)
     setTurns((previous) => previous.map((turn, i) => (i === index ? { ...turn, noteSave } : turn)));
   }
 
-  // Each call is awaited on its own, so two turns saved at once both report.
   async function saveToNote(index: number) {
     const turn = turns[index];
     setNoteSave(index, { state: "saving" });

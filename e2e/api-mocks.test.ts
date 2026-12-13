@@ -6,8 +6,6 @@ import { E2E_ORIGIN } from "./e2e-target";
 
 type Handler = (route: Route) => Promise<void>;
 
-// A stand-in for Playwright's page: install() hands it the /api handler, and
-// request() sends one request through that handler, returning the fulfilment.
 async function installed(api: ApiMocks) {
   let handler: Handler | undefined;
   const page = {

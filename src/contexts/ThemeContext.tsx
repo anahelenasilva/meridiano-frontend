@@ -21,8 +21,6 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-// Exported so the first-paint script in index.html, which has to repeat the key and the query as
-// literals, can be checked against them. See src/theme-first-paint.test.ts.
 export const THEME_STORAGE_KEY = 'theme-preference';
 export const DARK_QUERY = '(prefers-color-scheme: dark)';
 
@@ -78,7 +76,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemTheme = useSyncExternalStore(subscribeToSystemTheme, getSystemTheme, () => 'light' as const);
   const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
-  // Layout effect so the first paint already has the right theme class.
   useLayoutEffect(() => {
     applyThemeClass(resolvedTheme);
   }, [resolvedTheme]);

@@ -41,11 +41,9 @@ const article: Article = {
 
 const AUDIO = { id: "a1", presigned_url: "https://example.com/a1.mp3", duration: 60 };
 
-/** A fake backend: the jobs list and whether art-1 has an Audio Summary. */
 interface Server {
   jobs: AudioJob[];
   hasAudio: boolean;
-  /** What POST /api/articles/art-1/audio does. */
   onGenerate: () => Response;
 }
 
@@ -134,7 +132,6 @@ function createWrapper() {
   };
 }
 
-/** What the Article detail page reads: the Article and its Audio Generation Job. */
 function renderDetail() {
   return renderHook(
     () => ({
@@ -259,10 +256,6 @@ describe("polling rule", () => {
   });
 });
 
-/**
- * The three mutations that can queue audio at ingestion, each as a hook that
- * returns `add(generateAudio)`.
- */
 const ADD_PATHS: {
   name: string;
   useAdd: () => (generateAudio: boolean) => Promise<unknown>;

@@ -34,7 +34,6 @@ function renderPage() {
 describe("CustomBriefingPage", () => {
   it("caps the custom prompt at the API's 500 characters and shows the count", async () => {
     renderPage();
-    // The prompt box appears once an article is selected.
     fireEvent.click(await screen.findByText("Article 1"));
     const box = screen.getByPlaceholderText(/focus on market impact/i);
 

@@ -72,7 +72,6 @@ const navItems: NavItem[] = [
   { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },
 ];
 
-// Not in navItems: admin is a settings area, not a daily destination.
 const adminItem: NavItem = { to: "/admin/youtube-channels", label: "Admin", icon: Settings };
 
 function SidebarLink({ item, expanded }: { item: NavItem; expanded: boolean }) {

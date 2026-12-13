@@ -23,10 +23,6 @@ function detail(id: string, saved: Note | null) {
   return { article: { id, title: id, note: saved } } as unknown as ArticleDetailResponse;
 }
 
-/**
- * Renders the draft the way the Article detail page does: the saved Note comes
- * from the cached article, which the Note mutations write to.
- */
 function setup(notes: Record<string, Note | null>, initialId = "a-1") {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -47,7 +43,6 @@ function setup(notes: Record<string, Note | null>, initialId = "a-1") {
     },
     { wrapper, initialProps: { id: initialId } },
   );
-  /** Changes the cached Note, as another tab's refetch would, and waits until the draft has seen it. */
   const setSaved = async (id: string, saved: Note | null) => {
     act(() => {
       queryClient.setQueryData(detailKey(id), detail(id, saved));

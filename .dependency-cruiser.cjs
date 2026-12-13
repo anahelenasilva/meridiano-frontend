@@ -1,6 +1,4 @@
 // @ts-check
-// Layering rules for the page → query hook → fetch wrapper shape in
-// docs/ARCHITECTURE.md. Run with `pnpm lint:boundaries`.
 const TEST = "\\.(test|test-d|spec)\\.tsx?$|^src/test/";
 
 /** @type {import('dependency-cruiser').IConfiguration} */

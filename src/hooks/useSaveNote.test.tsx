@@ -77,7 +77,6 @@ describe("useSaveNote", () => {
     const bookmarks = queryClient.getQueryData<{ bookmarks: { article: Noted }[] }>(BOOKMARKS_KEY);
     expect(bookmarks?.bookmarks.map((b) => b.article.note)).toEqual([NOTE, null]);
 
-    // An Article Note leaves the YouTube Transcription caches alone.
     expect(queryClient.getQueryData<{ transcription: Noted }>(TRANSCRIPTION_KEY)?.transcription.note).toBeNull();
   });
 
@@ -94,7 +93,6 @@ describe("useSaveNote", () => {
     const list = queryClient.getQueryData<{ transcriptions: Noted[] }>(TRANSCRIPTIONS_KEY);
     expect(list?.transcriptions.map((t) => t.note)).toEqual([NOTE, null]);
 
-    // A Transcription Note leaves the Article caches alone.
     expect(queryClient.getQueryData<{ article: Noted }>(DETAIL_KEY)?.article.note).toBeNull();
   });
 

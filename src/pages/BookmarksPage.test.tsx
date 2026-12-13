@@ -31,7 +31,6 @@ function bookmark(id: string) {
   };
 }
 
-/** Pages of 20, so page 2 of 3 holds articles 21 through 40. */
 function bookmarksPage(page: number, total = 50) {
   const perPage = 20;
   const start = (page - 1) * perPage;
@@ -95,7 +94,6 @@ describe("BookmarksPage", () => {
   });
 
   it("falls back to the last page when the current one has emptied", async () => {
-    // 21 bookmarks, so page 2 holds one. Dropping to 20 leaves page 2 empty.
     let total = 21;
     stubBookmarksApi((page) => bookmarksPage(page, total));
     let search = "";
@@ -105,8 +103,6 @@ describe("BookmarksPage", () => {
     await waitFor(() => expect(screen.getByText("Article 21")).toBeInTheDocument());
 
     total = 20;
-    // The card's bookmark toggle is its one button with no accessible name;
-    // the archive button next to it is labelled "Archive".
     fireEvent.click(screen.getByRole("button", { name: "" }));
 
     await waitFor(() => expect(screen.getByText("Article 1")).toBeInTheDocument());

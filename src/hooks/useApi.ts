@@ -81,8 +81,6 @@ import {
 
 type UseQueryResult<T> = ReturnType<typeof useQuery<T, Error>>;
 
-// ===== Articles =====
-
 export function useArticles(
   params: ArticlesQueryParams = {},
   { enabled = true }: { enabled?: boolean } = {},
@@ -318,8 +316,6 @@ export function useProfiles() {
   });
 }
 
-// ===== Audio =====
-
 export function useAudioLibrary({
   page = 1,
   perPage = 20,
@@ -329,8 +325,6 @@ export function useAudioLibrary({
     queryFn: () => fetchAudioLibrary(page, perPage),
   });
 }
-
-// ===== Bookmarks =====
 
 export function useBookmarks(
   page = 1,
@@ -383,8 +377,6 @@ export function useToggleBookmark() {
   return { add, remove };
 }
 
-// ===== Briefings =====
-
 export function useBriefings(feedProfile?: string): UseQueryResult<BriefingsResponse> {
   return useQuery<BriefingsResponse, Error>({
     queryKey: briefingKeys.list(feedProfile),
@@ -399,8 +391,6 @@ export function useBriefing(id: string | undefined): UseQueryResult<Briefing> {
     enabled: Boolean(id),
   });
 }
-
-// ===== YouTube Channels =====
 
 export function useChannels(): UseQueryResult<YouTubeChannel[]> {
   return useQuery<YouTubeChannel[], Error>({
@@ -445,8 +435,6 @@ export function useSetChannelCategories() {
   });
 }
 
-// ===== YouTube Categories =====
-
 export function useCategories(): UseQueryResult<CategoryWithCount[]> {
   return useQuery<CategoryWithCount[], Error>({
     queryKey: youtubeKeys.categories(),
@@ -486,8 +474,6 @@ export function useDeleteCategory() {
     },
   });
 }
-
-// ===== YouTube Transcriptions =====
 
 export function useTranscriptions(): UseQueryResult<YouTubeTranscriptionsResponse> {
   return useQuery<YouTubeTranscriptionsResponse, Error>({
@@ -564,8 +550,6 @@ export function useDeleteTranscription() {
   });
 }
 
-// ===== Custom Briefings =====
-
 export function useCreateCustomBriefing() {
   return useMutation({
     mutationFn: ({
@@ -585,7 +569,6 @@ export function useBriefingJobStatus(jobId: string | null) {
     queryKey: briefingKeys.job(jobId),
     queryFn: () => fetchBriefingJobStatus(jobId as string),
     enabled: Boolean(jobId),
-    // Poll until the job completes or fails.
     refetchInterval: (query) => {
       const state = query.state.data?.state;
       return state === "completed" || state === "failed" ? false : 2000;
@@ -606,8 +589,6 @@ export function useUpdateBriefingTitle() {
   });
 }
 
-// ===== Feedback =====
-
 /** Feedback lives on GitHub, not in any cached query, so success touches no cache. */
 export function useSubmitFeedback() {
   return useMutation({
@@ -615,8 +596,6 @@ export function useSubmitFeedback() {
       submitFeedback(message, pageContext),
   });
 }
-
-// ===== Notes =====
 
 function replaceNoteById<T extends { id: string; note?: Note | null }>(
   items: T[],
@@ -635,10 +614,8 @@ type NoteWrite = {
   content: string;
 };
 
-/** Puts a source's new Note into every cached page that shows it, so the Note editor updates without a refetch. */
 function writeNoteToCaches(queryClient: QueryClient, { sourceType, sourceId }: NoteWrite, note: Note | null) {
   if (sourceType === "article") {
-    // A Note cannot move an Article between lists, so the lists are patched too.
     writeArticleToCaches(queryClient, sourceId, (article) => ({ ...article, note }), { patchLists: true });
   } else {
     queryClient.setQueriesData<YouTubeTranscriptionDetailResponse>(

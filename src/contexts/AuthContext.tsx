@@ -79,8 +79,6 @@ interface Session {
   accessToken: string;
 }
 
-// Reads the session login saved to localStorage. A token without a valid
-// user is not a session, so partial or corrupted storage is cleared.
 function readStoredSession(): Session | null {
   try {
     const accessToken = localStorage.getItem('auth_token');
@@ -119,8 +117,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setSession(null);
-    // Queries are keyed by resource, not by user, so a stale cache would show
-    // the previous user's bookmarks to the next login in the same tab.
     queryClient.clear();
 
     if (!clearStoredSession()) {
@@ -153,8 +149,6 @@ export function useAuth() {
   return context;
 }
 
-// For components behind App's auth gate, where a user is always present.
-// LoginPage is the only screen rendered without one; it uses useAuth.
 export function useUser(): User {
   const { user } = useAuth();
   if (user === null) {
