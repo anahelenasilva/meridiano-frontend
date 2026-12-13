@@ -175,17 +175,46 @@ type ArchiveAction = "archive" | "unarchive";
 
 /**
  * What useArchiveArticle's mutate takes: an action the user asked for, which
- * confirms itself with a toast offering Undo, or the Undo of one, which runs
- * quietly so undoing does not stack a second Undo toast on the first.
+ * confirms itself with a toast offering Undo, or the undoing of one, which
+ * runs that action's inverse quietly so undoing does not stack a second Undo
+ * toast on the first.
  */
-type ArchiveRequest = ArchiveAction | { undo: ArchiveAction };
+type ArchiveRequest = ArchiveAction | { undoing: ArchiveAction };
 
 interface ArchiveContext {
   previous: [QueryKey, ArticlesResponse | undefined][];
 }
 
+/** Everything that differs between archiving and unarchiving, in one place. */
+const ARCHIVE_ACTIONS: Record<
+  ArchiveAction,
+  {
+    request: (articleId: string) => Promise<void>;
+    success: string;
+    error: string;
+    inverse: ArchiveAction;
+  }
+> = {
+  archive: {
+    request: archiveArticle,
+    success: MESSAGES.SUCCESS.ARTICLE_ARCHIVED,
+    error: MESSAGES.ERROR.ARTICLE_ARCHIVE,
+    inverse: "unarchive",
+  },
+  unarchive: {
+    request: unarchiveArticle,
+    success: MESSAGES.SUCCESS.ARTICLE_UNARCHIVED,
+    error: MESSAGES.ERROR.ARTICLE_UNARCHIVE,
+    inverse: "archive",
+  },
+};
+
+const isUndo = (request: ArchiveRequest): request is { undoing: ArchiveAction } =>
+  typeof request !== "string";
+
+/** The action a request sends to the backend. */
 const actionOf = (request: ArchiveRequest): ArchiveAction =>
-  typeof request === "string" ? request : request.undo;
+  isUndo(request) ? ARCHIVE_ACTIONS[request.undoing].inverse : request;
 
 /**
  * Archiving from a list removes the card immediately: dismissing an item and
@@ -207,19 +236,15 @@ const actionOf = (request: ArchiveRequest): ArchiveAction =>
 export function useArchiveArticle(articleId: string) {
   const queryClient = useQueryClient();
 
-  const mutation = useMutation<unknown, Error, ArchiveRequest, ArchiveContext>({
-    mutationFn: (request) =>
-      actionOf(request) === "archive" ? archiveArticle(articleId) : unarchiveArticle(articleId),
+  const mutation = useMutation<void, Error, ArchiveRequest, ArchiveContext>({
+    mutationFn: (request) => ARCHIVE_ACTIONS[actionOf(request)].request(articleId),
     // One scope per article runs its mutations in order, so an Undo clicked
     // while the archive is in flight cannot reach the backend first.
     scope: { id: `archive-article-${articleId}` },
     onMutate: async (request) => {
-      if (typeof request === "string") {
-        showUndoToast(
-          request === "archive"
-            ? MESSAGES.SUCCESS.ARTICLE_ARCHIVED
-            : MESSAGES.SUCCESS.ARTICLE_UNARCHIVED,
-          () => mutation.mutate({ undo: request === "archive" ? "unarchive" : "archive" }),
+      if (!isUndo(request)) {
+        showUndoToast(ARCHIVE_ACTIONS[request].success, () =>
+          mutation.mutate({ undoing: request }),
         );
       }
 
@@ -244,7 +269,7 @@ export function useArchiveArticle(articleId: string) {
         queryClient.setQueryData(key, data);
       });
       toast.error(
-        `${actionOf(request) === "archive" ? MESSAGES.ERROR.ARTICLE_ARCHIVE : MESSAGES.ERROR.ARTICLE_UNARCHIVE} ${getErrorMessage(error)}`,
+        `${ARCHIVE_ACTIONS[actionOf(request)].error} ${getErrorMessage(error)}`,
       );
     },
     onSettled: () => {
