@@ -33,8 +33,8 @@ function setup() {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 
-  const { result } = renderHook(() => useArchiveArticle("a-1"), { wrapper });
-  return { queryClient, result };
+  const { result, unmount } = renderHook(() => useArchiveArticle("a-1"), { wrapper });
+  return { queryClient, result, unmount };
 }
 
 describe("useArchiveArticle", () => {
@@ -155,5 +155,52 @@ describe("useArchiveArticle", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(vi.mocked(toast.error).mock.calls[0][0]).toContain(MESSAGES.ERROR.ARTICLE_ARCHIVE);
     expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs Undo even after the caller unmounts", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ id: "a-1", archived_at: null }));
+
+    const { result, unmount } = setup();
+
+    act(() => {
+      result.current.mutate("archive");
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+
+    // The list drops the archived card, so its button is gone by the time Undo is clicked.
+    unmount();
+    render(vi.mocked(toast.success).mock.calls[0][0]);
+    fireEvent.click(screen.getByRole("button", { name: /undo/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [url, options] = fetchMock.mock.calls[1];
+    expect(url).toContain("/api/articles/a-1/archive");
+    expect(options.method).toBe("DELETE");
+  });
+
+  it("holds Undo until the archive request settles, so the requests cannot land out of order", async () => {
+    let finishArchive = () => {};
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        finishArchive = () => resolve(jsonResponse({ id: "a-1", archived_at: "2026-06-01" }));
+      }),
+    );
+    fetchMock.mockResolvedValue(jsonResponse({ id: "a-1", archived_at: null }));
+
+    const { result } = setup();
+
+    act(() => {
+      result.current.mutate("archive");
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    render(vi.mocked(toast.success).mock.calls[0][0]);
+    fireEvent.click(screen.getByRole("button", { name: /undo/i }));
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    finishArchive();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls[1][1].method).toBe("DELETE");
   });
 });
