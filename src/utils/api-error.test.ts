@@ -45,6 +45,13 @@ describe("parseErrorResponse with a body that is not JSON", () => {
     expect(error.message).toBe("null");
     expect(error.errorData).toBeNull();
   });
+
+  it.each(['42', '"oops"', "true"])("keeps the status message for the JSON primitive %s", (body) => {
+    const error = parseErrorResponse(500, "Internal Server Error", body);
+
+    expect(error.message).toBe("Server error. Please try again later");
+    expect(error.errorData).toBeNull();
+  });
 });
 
 describe("getErrorMessage", () => {

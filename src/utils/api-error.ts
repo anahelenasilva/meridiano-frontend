@@ -103,8 +103,9 @@ export function parseErrorResponse(
         // Some APIs use "detail" instead of "message"
         message = parsed.detail;
       }
-    } else if (body.length < 200) {
-      // Not a JSON object, use the body as-is if it's a reasonable length
+    } else if ((parsed === undefined || parsed === null) && body.length < 200) {
+      // Not JSON (or JSON null), use the body as-is if it's a reasonable length.
+      // A JSON number, string or boolean keeps the status message.
       message = body;
     }
   }
