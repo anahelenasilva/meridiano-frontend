@@ -77,3 +77,18 @@ export function writeArticleToCaches(
     },
   );
 }
+
+/**
+ * Writes an edit of the Article with `id` into its detail cache and the cached
+ * bookmarks, so the edit shows without a refetch, then invalidates its detail,
+ * the Article lists and the bookmarks so the server's copy replaces it. Lists
+ * are invalidated, not patched (see `writeArticleToCaches`). The edit response
+ * is not written: it is an ArticleResponseDto, not the frontend Article shape
+ * (no audio, summary, HTML content, Note or bookmark state).
+ */
+export function writeArticleEdit(queryClient: QueryClient, id: string, change: ArticleChange) {
+  writeArticleToCaches(queryClient, id, change);
+  queryClient.invalidateQueries({ queryKey: articleKeys.detail(id) });
+  queryClient.invalidateQueries({ queryKey: articleKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: articleKeys.bookmarks() });
+}

@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyResponse, jsonResponse } from "@/test/fetch-stub";
 import type { components } from "@/types/api";
 import {
   archiveArticle,
   checkBookmark,
+  clearStoredSession,
   deleteCategory,
   fetchBookmarks,
+  getApiBaseUrl,
   removeBookmark,
   saveNote,
   unarchiveArticle,
@@ -165,5 +167,63 @@ describe("apiFetch outside development", () => {
       `${window.location.origin}/api/bookmarks?page=1&per_page=20`,
       expect.any(Object),
     );
+  });
+});
+
+describe("getApiBaseUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("returns VITE_API_BASE_URL in development", () => {
+    vi.stubEnv("MODE", "development");
+    vi.stubEnv("VITE_API_BASE_URL", "http://api.example.test:4000");
+
+    expect(getApiBaseUrl()).toBe("http://api.example.test:4000");
+  });
+
+  it("falls back to localhost:3001 in development when VITE_API_BASE_URL is unset", () => {
+    vi.stubEnv("MODE", "development");
+    vi.stubEnv("VITE_API_BASE_URL", "");
+
+    expect(getApiBaseUrl()).toBe("http://localhost:3001");
+  });
+
+  it("returns the page's own origin in production, whatever VITE_API_BASE_URL holds", () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubEnv("VITE_API_BASE_URL", "https://meridiano-api.up.railway.app");
+
+    expect(getApiBaseUrl()).toBe(window.location.origin);
+  });
+
+  it("returns the page's own origin in production when VITE_API_BASE_URL is unset", () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubEnv("VITE_API_BASE_URL", "");
+
+    expect(getApiBaseUrl()).toBe(window.location.origin);
+  });
+});
+
+describe("clearStoredSession", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("removes the stored token and user", () => {
+    localStorage.setItem("auth_token", "token");
+    localStorage.setItem("meridiano_user", JSON.stringify({ id: "u1" }));
+
+    expect(clearStoredSession()).toBe(true);
+    expect(localStorage.getItem("auth_token")).toBeNull();
+    expect(localStorage.getItem("meridiano_user")).toBeNull();
+  });
+
+  it("returns false instead of throwing when storage throws", () => {
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+
+    expect(clearStoredSession()).toBe(false);
   });
 });

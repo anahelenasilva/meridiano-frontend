@@ -5,6 +5,7 @@ import EditArticleModal from "@/components/EditArticleModal";
 import { useArticle, useBookmarks } from "@/hooks/useApi";
 import type { Article } from "@/types";
 import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
+import { pinZone } from "@/test/pin-zone";
 
 vi.mock("@/utils/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -84,10 +85,13 @@ function Harness() {
     <>
       <ul aria-label="Bookmarks">
         {(bookmarks?.bookmarks ?? []).map((bookmark) => (
-          <li key={bookmark.id}>{bookmark.article.title}</li>
+          <li key={bookmark.id}>
+            {bookmark.article.title} on {bookmark.article.published_date}
+          </li>
         ))}
       </ul>
       {detail ? <h1>{detail.article.title}</h1> : null}
+      {detail ? <p>Published {detail.article.published_date}</p> : null}
       <EditArticleModal article={baseArticle} open onOpenChange={() => {}} />
     </>
   );
@@ -134,5 +138,32 @@ describe("useUpdateArticle cache propagation", () => {
     await waitFor(() => expect(detailTitle()).toHaveTextContent("Fixed Title"));
     expect(bookmarksList()).toHaveTextContent("Fixed Title");
     expect(bookmarksList()).not.toHaveTextContent("Original Title");
+  });
+});
+
+describe("useUpdateArticle published date", () => {
+  // West of UTC, `new Date("2024-03-15")` is the evening of Mar 14, so a date
+  // read as an instant would land in the cache a day early here.
+  pinZone("America/Los_Angeles");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it("caches the entered day on the detail view and the bookmarks list without a refetch", async () => {
+    const routes = stubServerFrozenAfterSave();
+    renderHarness();
+
+    await waitFor(() => expect(bookmarksList()).toHaveTextContent("on 2024-01-01"));
+
+    fireEvent.change(screen.getByLabelText(/published date/i), { target: { value: "2024-03-15" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(routes.hasSaved()).toBe(true));
+
+    await waitFor(() =>
+      expect(screen.getByText(/^Published /, { ignore: "label" })).toHaveTextContent(/^Published 2024-03-15$/),
+    );
+    expect(bookmarksList()).toHaveTextContent(/on 2024-03-15$/);
   });
 });

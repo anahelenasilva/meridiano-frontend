@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { login, setAuthToken, clearAuthToken } from '@/services/api';
+import { login, setAuthToken, clearStoredSession, STORED_USER_KEY } from '@/services/api';
 import { User } from '@/types/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import React, { Component, createContext, useContext, useState, type ReactNode } from 'react';
@@ -84,7 +84,7 @@ interface Session {
 function readStoredSession(): Session | null {
   try {
     const accessToken = localStorage.getItem('auth_token');
-    const storedUser = localStorage.getItem('meridiano_user');
+    const storedUser = localStorage.getItem(STORED_USER_KEY);
     if (accessToken && storedUser) {
       const user: unknown = JSON.parse(storedUser);
       if (typeof user === 'object' && user !== null && 'id' in user && user.id) {
@@ -95,12 +95,7 @@ function readStoredSession(): Session | null {
     console.error('Failed to load auth data from localStorage:', error);
   }
 
-  try {
-    clearAuthToken();
-    localStorage.removeItem('meridiano_user');
-  } catch {
-    // ignore
-  }
+  clearStoredSession();
   return null;
 }
 
@@ -116,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       setAuthToken(access_token);
-      localStorage.setItem('meridiano_user', JSON.stringify(userData));
+      localStorage.setItem(STORED_USER_KEY, JSON.stringify(userData));
     } catch (error) {
       console.error('Failed to save auth data to localStorage:', error);
     }
@@ -128,11 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // the previous user's bookmarks to the next login in the same tab.
     queryClient.clear();
 
-    try {
-      clearAuthToken();
-      localStorage.removeItem('meridiano_user');
-    } catch (error) {
-      console.error('Failed to clear auth data from localStorage:', error);
+    if (!clearStoredSession()) {
+      console.error('Failed to clear auth data from localStorage');
     }
   };
 

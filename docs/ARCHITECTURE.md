@@ -77,7 +77,7 @@ Page or component
 
 ### The fetch wrapper (`src/services/api.ts`)
 
-- `getApiBaseUrl()` returns `VITE_API_BASE_URL` in development (default `http://localhost:3001`), and otherwise the page's own origin, unless `VITE_API_BASE_URL` points at Railway. `vite preview` proxies `/api` to the API at `http://127.0.0.1:3001` (`server.proxy` in `vite.config.ts`), so the app needs no CORS under any hostname.
+- `getApiBaseUrl()` returns `VITE_API_BASE_URL` in development (default `http://localhost:3001`), and in every other mode the page's own origin, whatever `VITE_API_BASE_URL` holds. `vite preview` proxies `/api` to the API at `http://127.0.0.1:3001` (`server.proxy` in `vite.config.ts`), so the app needs no CORS under any hostname.
 - `apiFetch` reads the token from `localStorage` (`auth_token`) and sends it as `Authorization: Bearer <token>`.
 - A 401 with a token present expires the session: it clears stored auth and reloads, which drops the query cache and lands on the login form.
 - Other non-2xx responses throw the error built by `parseErrorResponse` in `src/utils/api-error.ts`.
@@ -88,7 +88,7 @@ Page or component
 - The query key module, `src/hooks/queryKeys.ts`, builds every query key: `articleKeys`, `briefingKeys`, `youtubeKeys`, `audioKeys`, `feedProfileKeys` and `askKeys`. A key names the resource and its params, e.g. `articleKeys.lists(params)` is `["articles", params]`; a builder whose params are optional returns, called without them, the partial key that invalidates every entry of that resource (`briefingKeys.lists()` does that job for Briefing lists).
 - `pnpm lint` fails on a literal key array, one whose first element is a string, anywhere in `src/` but the key module and tests: as a `queryKey`, as the positional key of a `QueryClient` method such as `setQueryData` or `getQueryData`, or in a constant whose name ends in `key` (`AUDIO_JOBS_KEY`). Add a builder to the key module instead. A key array built some other way, such as passed through a helper, gets past the rule.
 - Mutations update or invalidate the affected queries once they succeed.
-- The Article cache module (`src/hooks/articleCache.ts`) holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists. Read it before touching Article caching.
+- The Article cache module (`src/hooks/articleCache.ts`) holds `writeArticleToCaches`, the one step that writes an Article change into its detail cache, the cached bookmarks that embed it and, for a change like a Note, the cached Article lists, and `writeArticleEdit`, which an Article edit calls: it makes that write, then invalidates the edited detail, the Article lists and the bookmarks. Read it before touching Article caching.
 - `App.tsx` sets the defaults: 5 minute `staleTime` and 1 retry.
 
 ### Audio Generation Job tracking (`src/hooks/useAudioGenerationJobs.ts`)

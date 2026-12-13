@@ -7,7 +7,6 @@
 // the login, the cached session and the 429 message. --fresh skips the cache. The e2e
 // suite does not sign in: it mocks /api.
 // Prints the username, never the password or the token.
-/* global process, console -- Node globals; eslint.config.mjs assumes the browser */
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { signIn } from "../../../e2e/sign-in.mjs";

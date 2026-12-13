@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { pinZone } from "@/test/pin-zone";
-import { formatMeridiano, localDayString, meridianoDay, meridianoDayString } from "./meridiano-day";
+import {
+  formatMeridiano,
+  localDayString,
+  meridianoDay,
+  meridianoDayOf,
+  meridianoDayString,
+} from "./meridiano-day";
 
 // 22:00 on 2026-10-25 in Sao Paulo, already 2026-10-26 in UTC and in Lisbon.
 // Any instant inside the last three hours of a Brazilian day splits the two
@@ -83,5 +89,22 @@ describe.each([
 
   it(`shows ${instant} as the Sao Paulo time ${label}, not one hour later`, () => {
     expect(formatMeridiano(instant, "h:mm a")).toBe(label);
+  });
+});
+
+describe("meridianoDayOf", () => {
+  // West of UTC, reading 2026-11-20 as an instant gives UTC midnight, which is
+  // the evening of Nov 19 there. The day must come back as entered.
+  pinZone("America/Los_Angeles");
+
+  it("keeps the entered day west of UTC", () => {
+    expect(meridianoDayOf("2026-11-20")).toBe("2026-11-20");
+    expect(new Date("2026-11-20").getDate()).toBe(19);
+  });
+
+  it("gives undefined for a value that names no calendar day", () => {
+    expect(meridianoDayOf("2026-02-30")).toBeUndefined();
+    expect(meridianoDayOf("")).toBeUndefined();
+    expect(meridianoDayOf("2026-11-20T00:00:00Z")).toBeUndefined();
   });
 });

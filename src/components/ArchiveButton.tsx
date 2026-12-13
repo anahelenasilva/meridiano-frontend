@@ -1,7 +1,5 @@
 import { useArchiveArticle } from "@/hooks/useApi";
-import { toast } from "@/utils/toast";
 import { Archive, ArchiveRestore } from "lucide-react";
-import { MESSAGES } from "../constants/messages";
 
 interface ArchiveButtonProps {
   articleId: string;
@@ -39,28 +37,7 @@ export default function ArchiveButton({
     event.preventDefault();
     event.stopPropagation();
 
-    // The optimistic removal in useArchiveArticle can unmount this button
-    // (the list re-renders without the card) before the request settles, and
-    // TanStack Query drops mutate-level callbacks once the observer has no
-    // listeners left. Notify at mutate time instead, so the toast always fires;
-    // the error toast lives on the mutation itself in useApi.ts for the same reason.
-    // Undo still works after unmount: mutate itself runs without a mounted observer.
     archiveMutation.mutate(isArchived ? "unarchive" : "archive");
-    toast.success(
-      <span className="flex items-center gap-3">
-        {isArchived ? MESSAGES.SUCCESS.ARTICLE_UNARCHIVED : MESSAGES.SUCCESS.ARTICLE_ARCHIVED}
-        <button
-          type="button"
-          className="underline font-medium"
-          onClick={() => archiveMutation.mutate(isArchived ? "archive" : "unarchive")}
-        >
-          Undo
-        </button>
-      </span>,
-      // Undo needs longer than the default 3s: noticing the toast and
-      // clicking it is slower than reading a plain confirmation message.
-      { autoClose: 8000 },
-    );
   };
 
   const Icon = isArchived ? ArchiveRestore : Archive;

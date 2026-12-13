@@ -12,7 +12,6 @@
 //   auth_token and meridiano_user in localStorage for every origin passed in.
 //
 // Never logs the password or the token.
-/* global process, Buffer, fetch -- Node globals; eslint.config.mjs assumes the browser */
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

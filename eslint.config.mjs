@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import { reactRefresh } from "eslint-plugin-react-refresh";
 import { defineConfig, globalIgnores } from "eslint/config";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
 const DATE_FORMAT_MESSAGE =
@@ -154,6 +155,12 @@ export default defineConfig([
       "no-restricted-imports": "off",
       "no-restricted-syntax": ["error", ...KEY_SYNTAX],
     },
+  },
+  {
+    // Node scripts: the shared sign-in module and the skills' helpers run
+    // under node, not in the browser.
+    files: ["e2e/**/*.mjs", ".claude/**/*.mjs"],
+    languageOptions: { globals: globals.node },
   },
   {
     // .dependency-cruiser.cjs is CommonJS: `module` and `require` are globals.
