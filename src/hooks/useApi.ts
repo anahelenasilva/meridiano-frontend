@@ -145,8 +145,8 @@ function applyArticlePatch(article: Article, patch: UpdateArticlePayload): Artic
  * authoritative.
  * Article lists are only invalidated, not patched (see writeArticleToCaches
  * in the Article cache module for why). The mutation response is
- * deliberately not used as the source of truth: the backend returns a bare
- * DBArticle, not the frontend shape.
+ * deliberately not used as the source of truth: it is an ArticleResponseDto,
+ * which lacks the frontend Article's audio fields.
  */
 export function useUpdateArticle() {
   const queryClient = useQueryClient();
