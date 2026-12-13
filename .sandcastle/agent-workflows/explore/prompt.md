@@ -39,3 +39,7 @@ Include filenames, and lines of code. Remember that the agent that implements wi
    - When an issue shows in the UI, save a screenshot of it as /tmp/evidence/<issue-number>-<name>.png. Reference it in that issue's comment by its absolute path, e.g. `![now](/tmp/evidence/12-now.png)`. The workflow uploads them.
 
 You and every subagent are read-only, apart from /tmp/evidence/ and the scratch files a screenshot needs under /tmp. The plan is your only output, and you will be asked for it as structured output. The workflow checks it, posts every comment and closes every duplicate.
+
+When the work is done, put `<promise>COMPLETE</promise>` alone on the last line
+of your final message, and nowhere before it. Sandcastle stops the run when
+it sees that line, even if a process you started keeps the session open.

@@ -41,3 +41,7 @@ built, what you deliberately left out. In its Evidence section, list the
 tests and the commands you ran, with their results, and reference each
 screenshot by its absolute path, e.g. `![after](/tmp/evidence/after.png)`.
 The workflow uploads them.
+
+When the work is done, put `<promise>COMPLETE</promise>` alone on the last line
+of your final message, and nowhere before it. Sandcastle stops the run when
+it sees that line, even if a process you started keeps the session open.

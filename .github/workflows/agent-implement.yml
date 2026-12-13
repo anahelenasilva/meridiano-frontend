@@ -299,6 +299,39 @@ jobs:
           # a chain that stopped says nothing.
           gh pr edit "$PR_URL" --add-label "agent:review"
 
+      - name: Show what was still running
+        # A run that times out often has a child process still alive: a dev
+        # server, a test runner, a subagent. This names it.
+        if: failure()
+        run: ps -ef --forest || true
+
+      - name: Save the agent's commits on failure
+        # The agent can finish its work and still fail the step, for
+        # example when its process hangs after its last message. Pushing the
+        # branch keeps those commits. It opens no pull request, and it skips
+        # a branch that touches .github/, for the reason the check step
+        # gives.
+        id: save
+        if: failure() && steps.branch.outputs.base != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          BASE: ${{ steps.branch.outputs.base }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-list --count "$BASE..HEAD")" -eq 0 ]; then
+            echo "The agent made no commits. Nothing to save."
+            exit 0
+          fi
+          if [ -n "$(git diff --name-only "$BASE..HEAD" -- .github)" ]; then
+            echo "::warning::The agent changed files under .github/. Not pushing them."
+            exit 0
+          fi
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
+          echo "saved=true" >> "$GITHUB_OUTPUT"
+
       - name: Mark blocked on failure
         if: failure()
         env:
@@ -311,9 +344,11 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
+          SAVED: ${{ steps.save.outputs.saved }}
         run: |
           where=""
           [ -n "$PR_URL" ] && where=" Pull request: ${PR_URL}, from \`${BRANCH}\`."
+          [ -z "$PR_URL" ] && [ "$SAVED" = "true" ] && where=" The agent's commits are on \`${BRANCH}\`."
           retry=""
           if [ "$JOB_STATUS" = "failure" ]; then
             if [ -n "$PR_URL" ]; then

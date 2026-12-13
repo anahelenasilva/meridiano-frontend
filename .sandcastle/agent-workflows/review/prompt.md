@@ -60,3 +60,7 @@ in the PR body. When your fixes change the UI, save an after screenshot of
 each as a PNG in /tmp/evidence/. Reference each screenshot in the verdict by
 its absolute path, e.g. `![after](/tmp/evidence/after.png)`. The workflow
 uploads them.
+
+When the work is done, put `<promise>COMPLETE</promise>` alone on the last line
+of your final message, and nowhere before it. Sandcastle stops the run when
+it sees that line, even if a process you started keeps the session open.
