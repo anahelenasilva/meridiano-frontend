@@ -12,6 +12,7 @@ function apiUrl() {
   return process.env.API_URL ?? "http://127.0.0.1:3001";
 }
 
+// Read at call time, so HOME set by a caller is honoured.
 function sessionCachePath() {
   return join(homedir(), ".cache", "meridiano", "session.json");
 }

@@ -148,6 +148,8 @@ export default defineConfig([
     },
   },
   {
+    // Node scripts: the shared sign-in module and the skills' helpers run
+    // under node, not in the browser.
     files: ["e2e/**/*.mjs", ".claude/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
