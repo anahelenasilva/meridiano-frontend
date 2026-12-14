@@ -13,8 +13,6 @@ const mockAppend = vi.fn();
 let mockArticleData: ArticleDetailResponse;
 let mockBookmarked = false;
 
-// The list endpoint, which the prev/next rail and "More in <category>" read,
-// runs for real against this stubbed fetch. Every other hook is mocked.
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
@@ -38,7 +36,6 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
   useAskModels: () => ({ data: undefined }),
   useAppendNote: () => ({ mutateAsync: mockAppend }),
   useArchiveArticle: () => ({ mutate: vi.fn(), isPending: false }),
-  // Used by the Edit Article form.
   useProfiles: () => ({ data: ['default'] }),
   useUpdateArticle: () => ({ mutate: vi.fn(), isPending: false }),
   };
@@ -46,8 +43,6 @@ vi.mock('@/hooks/useApi', async (importOriginal) => {
 
 let mockAudioJob: AudioJob | undefined;
 
-// The Audio Generation Job flow against the real hooks is in
-// ArticleDetailPage.audio-flow.test.tsx.
 vi.mock('@/hooks/useAudioGenerationJobs', () => ({
   useAudioGenerationJob: () => ({ job: mockAudioJob, generate: mockGenerateAudio, isRequesting: false }),
 }));
@@ -229,7 +224,6 @@ describe('ArticleDetailPage cover and bookmark icon', () => {
     );
   });
 
-  // Matches the card, which has always shown BookmarkCheck for a bookmark.
   it('shows BookmarkCheck in primary for a bookmarked article', () => {
     mockBookmarked = true;
     const { container } = renderPage();
@@ -243,9 +237,6 @@ describe('ArticleDetailPage cover and bookmark icon', () => {
   });
 });
 
-// A list endpoint over 45 active Articles art-1..art-45, newest first, where
-// the odd ones are Tech; and archived Articles arc-1..arc-3. It pages, sorts
-// and filters like the backend, so the page's own requests pick the rail.
 const ACTIVE = Array.from({ length: 45 }, (_, i) => `art-${i + 1}`);
 const ARCHIVED = ['arc-1', 'arc-2', 'arc-3'];
 
@@ -291,8 +282,6 @@ describe('ArticleDetailPage prev/next rail', () => {
     };
   }
 
-  // Which Articles are neighbours is covered in useArticleNeighbours.test.tsx;
-  // this only checks that the chevrons render the hook's answer.
   it("links each chevron to the neighbour's URL, list context included", async () => {
     openAt('/articles/art-5?category=Tech');
     const { prev, next } = await railLinks();

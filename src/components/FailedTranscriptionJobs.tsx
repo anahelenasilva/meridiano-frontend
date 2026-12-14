@@ -2,10 +2,6 @@ import { Button } from "@/components/ui/button";
 import { useDismissTranscriptionJob, useFailedTranscriptionJobs } from "@/hooks/useApi";
 import { X } from "lucide-react";
 
-/**
- * Videos that never made it through ingest. Queued videos are deliberately not
- * shown: the page is fire and forget, and only failures need your attention.
- */
 export default function FailedTranscriptionJobs() {
   const { data } = useFailedTranscriptionJobs();
   const dismissJob = useDismissTranscriptionJob();

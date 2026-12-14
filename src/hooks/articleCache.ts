@@ -7,12 +7,6 @@ import type {
 import type { QueryClient } from "@tanstack/react-query";
 import { articleKeys } from "@/hooks/queryKeys";
 
-/**
- * The Article cache module: the one step that writes an Article change into
- * every cached view of that Article. Its keys come from `articleKeys` in the
- * query key module, `src/hooks/queryKeys.ts`.
- */
-
 type ArticleChange = (article: Article) => Article;
 
 function replaceArticleById<T>(

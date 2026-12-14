@@ -79,8 +79,6 @@ interface Session {
   accessToken: string;
 }
 
-// Reads the session login saved to localStorage. A token without a valid
-// user is not a session, so partial or corrupted storage is cleared.
 function readStoredSession(): Session | null {
   try {
     const accessToken = localStorage.getItem('auth_token');

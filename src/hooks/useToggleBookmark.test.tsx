@@ -55,7 +55,6 @@ describe("useToggleBookmark", () => {
     expect(isInvalidated(queryClient, BOOKMARKS_KEY)).toBe(true);
     expect(isInvalidated(queryClient, CHECK_KEY)).toBe(true);
     expect(isInvalidated(queryClient, LIST_KEY)).toBe(true);
-    // The toggle touches no other cache.
     expect(isInvalidated(queryClient, DETAIL_KEY)).toBe(false);
     expect(isInvalidated(queryClient, BRIEFINGS_KEY)).toBe(false);
   });

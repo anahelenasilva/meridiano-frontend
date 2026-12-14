@@ -34,18 +34,12 @@
     </script>
 
     <title>Meridiano</title>
-    <!-- Stays byte-identical to og:description below so the two cannot drift; the "name=description repeats
-         og:description" case in src/head-assets.test.ts guards the pair. -->
     <meta
       name="description"
       content="AI news briefings and article summaries from curated feeds, with bookmarks and YouTube transcriptions."
     />
     <meta name="author" content="Meridiano" />
 
-    <!-- og:image is a relative path on purpose. Nothing on the internet reaches the Pi this deploys to
-         (deploy/README.md), so there is no public origin to put in an absolute URL, and the tailnet hostname
-         that does resolve stays out of this repo. Give Meridiano a public origin and this becomes
-         %VITE_PUBLIC_ORIGIN%/icon-512.png via Vite's HTML env replacement, plus an og:url. -->
     <meta property="og:title" content="Meridiano: news briefings and article summaries" />
     <meta
       property="og:description"
@@ -55,14 +49,10 @@
     <meta property="og:image" content="/icon-512.png" />
     <meta property="og:image:alt" content="The Meridiano mark, an orange circle crossed by meridian lines." />
 
-    <!-- The 512x512 PNG is the icon fallback for a browser that does not render an SVG favicon. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <!-- Playfair starts at 600 since every font-serif heading is semibold or heavier (prose h1 is 800).
-         Inter 700 and JetBrains Mono 600 are left out on purpose: font-bold Inter text falls back to the 600 face
-         and prose inline code to the 500 face, and requesting them would change how that text looks. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

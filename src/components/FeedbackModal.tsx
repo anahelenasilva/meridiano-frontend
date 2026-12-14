@@ -35,7 +35,6 @@ export default function FeedbackModal({ open, onOpenChange }: FeedbackModalProps
 
   const isPending = submitFeedbackMutation.isPending;
 
-  // A failed send's error belongs to that attempt; the typed text stays for the next one.
   const handleOpenChange = (next: boolean) => {
     if (!next) setError(null);
     onOpenChange(next);
@@ -58,13 +57,11 @@ export default function FeedbackModal({ open, onOpenChange }: FeedbackModalProps
             {issueUrl}
           </a>
         </span>,
-        // Long enough to click the link.
         { autoClose: 8000, closeOnClick: false },
       );
       setMessage("");
       handleOpenChange(false);
     } catch (e) {
-      // The typed text stays, so the user can retry without losing it.
       setError(feedbackErrorMessage(e));
     }
   };

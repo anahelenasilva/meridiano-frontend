@@ -1,5 +1,3 @@
-// === API Response Types (matching Meridiano NestJS API) ===
-
 import type { components } from "./api";
 
 export type Category = components["schemas"]["CategoryResponseDto"];
@@ -68,7 +66,6 @@ export interface ArticleDetailResponse {
   article: Article;
 }
 
-// Write model for editing Article metadata (camelCase, partial semantics).
 export interface UpdateArticlePayload {
   title?: string;
   publishedDate?: string;
@@ -200,7 +197,6 @@ export type SourceType = "article" | "transcription";
 
 export type ArchiveScope = "active" | "archived" | "all";
 
-// Query parameter types
 export interface ArticlesQueryParams {
   page?: number;
   perPage?: number;

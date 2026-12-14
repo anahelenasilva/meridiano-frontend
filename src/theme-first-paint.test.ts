@@ -3,8 +3,6 @@ import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DARK_QUERY, THEME_STORAGE_KEY } from "./contexts/ThemeContext";
 
-// These cases run the real inline script out of index.html, so they fail the moment it is
-// dropped, moved out of <head>, moved behind a stylesheet link, or given a src.
 const indexHtml = readFileSync(path.resolve(import.meta.dirname, "../index.html"), "utf8");
 const head = indexHtml.slice(indexHtml.indexOf("<head>"), indexHtml.indexOf("</head>"));
 const blockingScripts = [...head.matchAll(/<script(?![^>]*\s(?:src|type|async|defer)=)[^>]*>([\s\S]*?)<\/script>/g)];

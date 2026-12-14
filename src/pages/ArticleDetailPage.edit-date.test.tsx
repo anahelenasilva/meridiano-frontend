@@ -69,7 +69,6 @@ describe('ArticleDetailPage after an edited published date', () => {
         saved = true;
         return jsonResponse({});
       },
-      // Once saved, the refetch never lands: what the page shows is the cache write.
       'GET /api/articles/art-1?': () =>
         saved ? new Promise<Response>(() => {}) : jsonResponse({ article: ARTICLE }),
       '/api/audio/jobs': () => jsonResponse({ jobs: [] }),

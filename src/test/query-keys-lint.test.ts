@@ -2,7 +2,6 @@
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-// Lints source text with the repo's eslint.config.mjs as if it sat at `filePath`.
 async function keyErrors(code: string, filePath = "src/hooks/usePlanted.ts") {
   const eslint = new ESLint({ cwd: process.cwd() });
   const [result] = await eslint.lintText(code, { filePath });

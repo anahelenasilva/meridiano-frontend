@@ -2,7 +2,6 @@ import { MessageSquarePlus } from "lucide-react";
 import { useState } from "react";
 import FeedbackModal from "./FeedbackModal";
 
-/** Floating button in the bottom-right corner of every page under the layout. */
 export default function FeedbackButton() {
   const [open, setOpen] = useState(false);
 

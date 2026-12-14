@@ -73,18 +73,13 @@ const CONFUSING_BROWSER_GLOBALS = [
   "top",
 ];
 
-// A query key array whose first element is a string or a template literal:
-// `["articles", params]`.
 const LITERAL_KEY =
   "ArrayExpression:matches([elements.0.type='TemplateLiteral'], [elements.0.type='Literal'][elements.0.value=/.*/])";
-// Where a query key goes: a `queryKey` property, the positional key of a
-// QueryClient method, or a constant named like a key (`AUDIO_JOBS_KEY`).
 const KEY_SITES = [
   "Property[key.name='queryKey']",
   "CallExpression[callee.property.name=/^(invalidateQueries|setQueryData|getQueryData|getQueryState|setQueryDefaults|getQueryDefaults)$/]",
   "VariableDeclarator[id.name=/key$/i]",
 ];
-// The key may sit bare, or behind `as const` or `satisfies`.
 const KEY_WRAPPERS = ["", "TSAsExpression > ", "TSSatisfiesExpression > "];
 const LITERAL_KEY_MESSAGE =
   "Build query keys in the query key module, src/hooks/queryKeys.ts, so a renamed key is renamed everywhere.";
@@ -138,18 +133,14 @@ export default defineConfig([
           ],
         },
       ],
-      // Every query key comes from src/hooks/queryKeys.ts.
       "no-restricted-syntax": ["error", ...DATE_SYNTAX, ...KEY_SYNTAX],
     },
   },
   {
-    // Tests may spell keys out, since pinning a key's shape is what some of
-    // them check. The key module is where the arrays are written.
     files: ["src/**/*.test.{ts,tsx}", "src/hooks/queryKeys.ts"],
     rules: { "no-restricted-syntax": ["error", ...DATE_SYNTAX] },
   },
   {
-    // The Meridiano Day module is the one place that formats dates.
     files: ["src/utils/meridiano-day.ts"],
     rules: {
       "no-restricted-imports": "off",

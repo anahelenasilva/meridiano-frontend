@@ -9,8 +9,6 @@ import { afterEach, describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 const config = require("../../.dependency-cruiser.cjs") as IConfiguration;
 
-// The app's layers with one module each, wired the way docs/ARCHITECTURE.md
-// allows. Every case below adds one file that breaks one rule.
 const LEGAL_TREE: Record<string, string> = {
   "src/App.tsx": 'import "./pages/HomePage";',
   "src/pages/HomePage.tsx": 'import "../components/Card"; import "../hooks/useApi";',
@@ -46,7 +44,6 @@ async function cruiseTree(plants: Record<string, string>, parentDir = tmpdir()) 
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, source);
   }
-  // The scratch tree has no tsconfig.json; it imports by relative path.
   const options = { ...config.options };
   delete options.tsConfig;
   const result = await cruise(["src"], {

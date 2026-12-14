@@ -3,8 +3,6 @@ import { ESLint, type Linter } from "eslint";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// Lints planted source with the repo's own eslint.config.mjs, at a path the
-// file never has to exist at.
 const eslint = new ESLint({ cwd: fileURLToPath(new URL("../..", import.meta.url)) });
 
 async function errorsFor(filePath: string, code: string): Promise<Linter.LintMessage[]> {

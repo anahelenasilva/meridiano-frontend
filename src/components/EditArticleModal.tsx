@@ -45,7 +45,6 @@ export default function EditArticleModal({
   const originalDate = formatMeridiano(article.published_date, "yyyy-MM-dd");
   const originalCategories = article.categories ?? [];
 
-  // The form seeds once per mount, so the caller mounts this modal only while it is open.
   const [title, setTitle] = useState(article.title);
   const [publishedDate, setPublishedDate] = useState(originalDate);
   const [feedSource, setFeedSource] = useState(article.feed_source);
@@ -88,7 +87,6 @@ export default function EditArticleModal({
   const isProfileValid = profileOptions.includes(feedProfile);
   const isFormValid = isTitleValid && isSourceValid && isDateValid && isProfileValid;
 
-  // Only the fields whose values differ from the loaded Article are sent.
   const patch = useMemo(() => {
     const next: UpdateArticlePayload = {};
     if (trimmedTitle !== article.title) next.title = trimmedTitle;

@@ -43,7 +43,6 @@ export default function ArticleDetail() {
     }
   };
 
-  // The rail walks the list the reader came from, kept in this URL's query.
   const { prev: prevArticle, next: nextArticle } = useArticleNeighbours(id);
   const primaryCategory = data?.article?.categories?.[0];
   const related = useRelatedArticles(id, primaryCategory);
@@ -88,7 +87,6 @@ export default function ArticleDetail() {
 
   return (
     <div className="flex gap-8">
-      {/* Prev/Next nav */}
       <div className="hidden lg:flex flex-col items-center pt-16 gap-2 w-12 shrink-0">
         {prevArticle ? (
           <Link
@@ -118,7 +116,6 @@ export default function ArticleDetail() {
         )}
       </div>
 
-      {/* Main content */}
       <article className="flex-1 min-w-0">
         <BackButton fallback="/articles" />
         <p className="text-xs font-medium uppercase tracking-widest text-primary mb-4">{article.feed_source}</p>

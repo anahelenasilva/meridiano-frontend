@@ -19,9 +19,6 @@ export default function BookmarksPage() {
   const recentBriefings = briefingsData?.briefings?.slice(0, 2) ?? [];
   const totalPages = data?.totalPages ?? 0;
 
-  // Unbookmarking the last item on a page leaves the URL past the end of the
-  // list. Replace rather than push, so Back does not return to the page that
-  // just emptied and bounce the user forward again.
   useEffect(() => {
     if (totalPages >= 1 && page > totalPages) {
       setPage(totalPages, { replace: true });

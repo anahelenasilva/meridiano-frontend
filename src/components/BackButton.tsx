@@ -5,8 +5,6 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 interface BackButtonProps {
   fallback: string;
-  // Shown only when the link goes to the fallback. With history the target is
-  // unknown, so the label is plain "Back".
   fallbackLabel?: string;
   className?: string;
 }
@@ -15,8 +13,6 @@ function isPlainLeftClick(e: MouseEvent) {
   return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
 
-// navigate(-1) when there is history, so a detail page opened from Bookmarks or
-// Archive returns there instead of to the fallback.
 export function BackButton({ fallback, fallbackLabel = "Back", className }: BackButtonProps) {
   const navigate = useNavigate();
   const location = useLocation();

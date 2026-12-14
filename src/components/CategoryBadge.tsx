@@ -7,7 +7,6 @@ interface CategoryBadgeProps {
   onRemove?: () => void;
 }
 
-/** Renders a category as a badge swatched in its assigned palette color. */
 export function CategoryBadge({ category, onRemove }: CategoryBadgeProps) {
   return (
     <Badge

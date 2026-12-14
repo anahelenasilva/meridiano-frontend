@@ -1,17 +1,3 @@
-// The one sign-in module for the local backend. The visual-check skill
-// (.claude/skills/visual-check/login.mjs) calls signIn() with the frontend origins and the
-// storage-state file it wants. The e2e suite does not sign in: it mocks /api.
-//
-// - Credentials: E2E_USERNAME and E2E_PASSWORD from the environment, else from the main
-//   checkout's .env.test (found through git's common dir, so a worktree needs no copy).
-// - Login: POST /api/auth/login on API_URL (default http://127.0.0.1:3001). A 429 names
-//   the rate limit and its reset command.
-// - Session cache: ~/.cache/meridiano/session.json (mode 600) holds the token and user.
-//   It is reused while the token has more than an hour left; `fresh` skips it.
-// - Storage state: each caller's file is written fresh from the session, with
-//   auth_token and meridiano_user in localStorage for every origin passed in.
-//
-// Never logs the password or the token.
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

@@ -20,9 +20,6 @@ export type RunWithExtractionOptions<T> = Omit<RunOptions, 'output'> & {
   readonly maxRetries?: number;
 };
 
-// Two passes over one session. The first run does the work with the whole
-// toolset. The second resumes that session and asks only for the structured
-// output, so the answer is extracted from everything the first run read.
 export async function runWithExtraction<T>(
   options: RunWithExtractionOptions<T>,
 ): Promise<RunResult & { output: T }> {
@@ -71,8 +68,6 @@ export async function runWithExtraction<T>(
   return { ...produce, output: extraction.output };
 }
 
-// A prompt file is copied with the instructions appended, so `promptArgs`
-// substitution still applies to it.
 const appendToPrompt = (
   options: Pick<RunOptions, 'prompt' | 'promptFile'>,
   extractionPrompt: string,

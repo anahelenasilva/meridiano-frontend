@@ -38,7 +38,6 @@ const baseArticle: Article = {
   is_bookmarked: false,
 };
 
-// Route fetch by method/url so the service function + hooks run for real.
 function stubArticleApi() {
   installFetchRoutes(fetchMock, {
     "PATCH /api/articles/art-1": () => jsonResponse({ article: { ...baseArticle } }),
@@ -83,7 +82,6 @@ describe("EditArticleModal", () => {
     expect(screen.getByLabelText(/title/i)).toHaveValue("Original Title");
     expect(screen.getByLabelText(/published date/i)).toHaveValue("2024-01-01");
     expect(screen.getByLabelText(/^source$/i)).toHaveValue("Original Source");
-    // Current category is rendered and checked.
     const aiCheckbox = screen.getByRole("checkbox", { name: "AI" });
     expect(aiCheckbox).toBeChecked();
   });
@@ -123,7 +121,6 @@ describe("EditArticleModal", () => {
     fireEvent.change(screen.getByLabelText(/^source$/i), {
       target: { value: "Fixed Source" },
     });
-    // toggle an extra category on (vocabulary comes from the articles list)
     await waitFor(() =>
       expect(screen.getByRole("checkbox", { name: "Politics" })).toBeInTheDocument(),
     );
@@ -143,15 +140,12 @@ describe("EditArticleModal", () => {
 
   it("disables Save while inputs are invalid", () => {
     renderModal();
-    // no changes yet -> nothing to save
     const save = screen.getByRole("button", { name: /save/i });
     expect(save).toBeDisabled();
 
-    // empty title -> invalid
     fireEvent.change(screen.getByLabelText(/title/i), { target: { value: "" } });
     expect(save).toBeDisabled();
 
-    // future published date -> invalid
     fireEvent.change(screen.getByLabelText(/title/i), {
       target: { value: "Valid" },
     });
@@ -220,9 +214,6 @@ describe("EditArticleModal", () => {
       expect(screen.getByText(/not in the future/i)).toBeInTheDocument();
     });
 
-    // An article whose timestamp lands in that window: 21:30 on Oct 25 in Sao
-    // Paulo, already Oct 26 in UTC. Seeding the UTC day would clash with the
-    // ceiling and leave the whole form unsaveable.
     const publishedLate: Article = {
       ...baseArticle,
       published_date: "2026-10-26T00:30:00.000Z",
@@ -259,7 +250,6 @@ describe("EditArticleModal", () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Server rejected"));
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
-    // dialog still on screen
     expect(
       within(screen.getByRole("dialog")).getByLabelText(/title/i),
     ).toBeInTheDocument();

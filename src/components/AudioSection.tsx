@@ -4,10 +4,8 @@ import { Headphones, Loader2, RotateCcw, type LucideIcon } from 'lucide-react';
 
 interface AudioSectionProps {
   audio: { presigned_url: string } | null | undefined;
-  /** The source's Audio Generation Job, if the jobs list has one. */
   job: AudioJob | undefined;
   onGenerate: () => void;
-  /** True while the generate request itself is in flight. */
   isRequesting: boolean;
   sectionLabel: string;
   className?: string;
@@ -18,10 +16,6 @@ const IN_FLIGHT_COPY = {
   generating: { label: 'Generating', detail: 'Your Audio Summary is being generated.' },
 } as const;
 
-/**
- * Priority: the player when an Audio Summary exists, then an in-flight job,
- * then a failed job with Retry, then the Generate Audio button.
- */
 export function AudioSection({
   audio,
   job,
@@ -91,11 +85,6 @@ export function AudioSection({
   );
 }
 
-/**
- * The Generate Audio and Retry button. It shows a spinner and is unavailable
- * while the generate request is in flight, and is also unavailable when
- * `disabled` (a job for this source is already queued or generating).
- */
 function AudioActionButton({
   label,
   icon: Icon,

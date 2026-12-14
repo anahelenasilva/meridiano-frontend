@@ -33,17 +33,12 @@ const DEFAULTS: ArticleFilterValues = {
 
 type DateWindow = { startDate: string; endDate: string };
 
-/** One calendar day: both bounds are that day. */
 const calendarDay = (day: Date): DateWindow => ({ startDate: localDayString(day), endDate: localDayString(day) });
-/** A window that ends today and reaches back to `start`. */
 const trailing = (start: Date, today: Date): DateWindow => ({
   startDate: localDayString(start),
   endDate: localDayString(today),
 });
 
-// Each preset names both of its bounds, so a new one has to pick an end date
-// instead of inheriting today. `today` is a Meridiano Day, so every bound is
-// one too.
 const presetWindow: Record<DatePreset, (today: Date) => DateWindow> = {
   yesterday: (today) => calendarDay(subDays(today, 1)),
   week: (today) => trailing(subWeeks(today, 1), today),
@@ -57,8 +52,6 @@ function isPreset(value: string | null): value is DatePreset {
 
 function readFilters(params: URLSearchParams): ArticleFilterValues {
   const preset = params.get("preset");
-  // A preset stays relative in the URL, so a shared "Last week" link means
-  // last week whenever it is opened.
   const today = meridianoDay(new Date());
   const dates = isPreset(preset)
     ? { preset, ...presetWindow[preset](today) }
@@ -93,10 +86,6 @@ function toParams(filters: ArticleFilterValues): URLSearchParams {
 /** The list an Article detail URL can say it was opened from. */
 export type ListScope = Extract<ArchiveScope, "active" | "archived">;
 
-/**
- * The detail URL key that says the list context is the Archive. The filters
- * hook reads only the keys it knows, so this key never disturbs the list.
- */
 const LIST_SCOPE_PARAM = "scope";
 
 /** The list scope a detail URL names; no scope key means the Articles list. */
@@ -128,8 +117,6 @@ export function useArticleFilters() {
   const { page, setPage } = usePageParam();
 
   const setFilters = (patch: Partial<ArticleFilterValues>) => {
-    // Filter edits replace the history entry, so Back leaves the list instead
-    // of stepping through every keystroke and select change. Page changes push.
     setParams((prev) => toParams({ ...readFilters(prev), ...patch }), { replace: true });
   };
 

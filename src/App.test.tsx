@@ -8,9 +8,6 @@ import Layout from "@/components/Layout";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { jsonResponse } from "@/test/fetch-stub";
 
-// Authenticated by default so App renders its Routes instead of LoginPage;
-// the gate test flips it. AuthProvider is a passthrough since App wraps
-// AppContent in it.
 const auth = vi.hoisted(() => ({ isAuthenticated: true }));
 const mockUser = { id: "u1", email: "a@example.com", username: "a" };
 vi.mock("@/contexts/AuthContext", () => ({
@@ -80,16 +77,9 @@ function renderSidebarAt(path: string) {
   );
 }
 
-// Queried by href, not by accessible name: the rail collapses to icons only and
-// drops the label span, so the links carry no accessible name in that state.
-// Layout also renders them twice, for the desktop rail and the mobile drawer,
-// so each of these matches every copy.
 const linksTo = (href: string) =>
   Array.from(document.querySelectorAll<HTMLAnchorElement>(`a[href="${href}"]`));
 
-// App owns a BrowserRouter, so routes are exercised by pointing the real
-// browser history at the path before mounting, rather than by a hand-built
-// <Routes> that could drift from App.tsx's own route table.
 function renderAppAt(path: string) {
   window.history.pushState({}, "", path);
   return render(<App />);

@@ -11,10 +11,6 @@ interface YoutubeThumbnailProps {
   priority?: boolean;
 }
 
-/**
- * YouTube thumbnail component with automatic fallback to placeholder
- * Attempts to load YouTube thumbnail, falls back to local placeholder on error
- */
 type ThumbnailState = {
   imageLoadError: boolean;
   triedHq: boolean;
@@ -54,11 +50,9 @@ export function YoutubeThumbnail({
 
   const prevVideoUrlRef = useRef(videoUrl);
 
-  // Check if we can extract thumbnail URL (synchronous, no state needed)
   const canExtractThumbnail = getThumbnailFromVideoUrl(videoUrl, 'maxresdefault') !== null;
 
 
-  // Reset image loading state when videoUrl changes
   useEffect(() => {
     if (prevVideoUrlRef.current !== videoUrl) {
       prevVideoUrlRef.current = videoUrl;
@@ -66,7 +60,6 @@ export function YoutubeThumbnail({
     }
   }, [videoUrl]);
 
-  // Determine thumbnail URL based on state
   let thumbnailUrl: string;
   if (!canExtractThumbnail || state.imageLoadError) {
     thumbnailUrl = '/youtube-placeholder.svg';
@@ -78,10 +71,8 @@ export function YoutubeThumbnail({
 
   const handleError = () => {
     if (!state.triedHq) {
-      // First error: try hqdefault quality
       dispatch({ type: 'TRY_HQ' });
     } else {
-      // Second error: use placeholder
       dispatch({ type: 'SET_ERROR' });
     }
   };

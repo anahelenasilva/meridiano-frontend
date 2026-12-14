@@ -7,7 +7,6 @@ const MAX_LENGTH = 20000;
 const WARNING_THRESHOLD = 500;
 
 interface NoteEditorProps {
-  /** The source's Note draft, from `useNoteDraft`. */
   draft: NoteDraft;
   mode?: "expanded" | "collapsed";
 }
@@ -31,8 +30,6 @@ export function NoteEditor({ draft, mode = "expanded" }: NoteEditorProps) {
   const remaining = MAX_LENGTH - draft.text.length;
   const showCounter = remaining <= WARNING_THRESHOLD;
 
-  // Collapsed mode is only ever nested inside a clickable row/card (e.g. a react-router
-  // Link); swallow clicks here so interacting with the note never triggers navigation.
   const stopRowClick =
     mode === "collapsed"
       ? (e: MouseEvent) => {

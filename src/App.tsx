@@ -9,7 +9,6 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-// LoginPage stays eager so logged-out visitors get the form with no extra request.
 const AdminYoutubeChannelAddPage = lazy(() => import("@/pages/AdminYoutubeChannelAddPage"));
 const AdminYoutubeChannelsPage = lazy(() => import("@/pages/AdminYoutubeChannelsPage"));
 const ArticleDetailPage = lazy(() => import("@/pages/ArticleDetailPage"));
@@ -42,9 +41,6 @@ function ToastContainerWrapper() {
   );
 }
 
-// The only auth gate. Logged-out visitors see the login form at whatever URL
-// they requested, so a successful login renders that page with no redirect
-// plumbing.
 function AppContent() {
   const { isAuthenticated } = useAuth();
 

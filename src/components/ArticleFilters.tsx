@@ -32,11 +32,6 @@ interface ArticleFiltersProps {
   sources: string[];
 }
 
-/**
- * Collapsible filter panel for an article list. Reads and writes the URL
- * through useArticleFilters, so the page pairs it with the same hook to get
- * its query.
- */
 export default function ArticleFilters({ sources }: ArticleFiltersProps) {
   const { filters, setFilters, isFiltered } = useArticleFilters();
   const { data: profiles = [] } = useProfiles();

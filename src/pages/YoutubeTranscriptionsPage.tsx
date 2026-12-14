@@ -149,7 +149,6 @@ interface TranscriptionRowProps {
   audioState: AudioBadgeState;
 }
 
-/** One transcription in a channel's list, with its own Note draft. */
 function TranscriptionRow({ video, audioState }: TranscriptionRowProps) {
   const noteDraft = useNoteDraft({ sourceType: "transcription", sourceId: video.id, note: video.note });
 

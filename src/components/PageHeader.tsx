@@ -6,8 +6,6 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-// Detail pages keep their own <h1>: the heading there is the content's title,
-// not the page's.
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

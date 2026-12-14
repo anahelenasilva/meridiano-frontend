@@ -27,8 +27,6 @@ vi.mock('@/hooks/useApi', () => ({
 
 let mockAudioJob: AudioJob | undefined;
 
-// The Audio Generation Job flow against the real hooks is in
-// YoutubeTranscriptionDetailPage.audio-flow.test.tsx.
 vi.mock('@/hooks/useAudioGenerationJobs', () => ({
   useAudioGenerationJob: () => ({ job: mockAudioJob, generate: mockGenerateAudio, isRequesting: false }),
 }));

@@ -37,7 +37,6 @@ const POLL_INTERVAL_MS = 2000;
 interface WatchedSource {
   sourceType: SourceType;
   sourceId: string;
-  /** The last jobs fetch started before the watch began; only later fetches can finish it. */
   sinceFetch: number;
 }
 
@@ -46,7 +45,6 @@ interface JobTracker {
   watched: Map<string, WatchedSource>;
 }
 
-// One tracker per QueryClient: the app has one, and each test gets a fresh one.
 const trackers = new WeakMap<QueryClient, JobTracker>();
 
 function trackerFor(queryClient: QueryClient): JobTracker {
@@ -115,8 +113,6 @@ function useAudioJobsQuery() {
     // A page that opens should see jobs queued elsewhere (at ingestion, from a
     // list) since the last fetch, not a list cached minutes ago.
     staleTime: 0,
-    // Poll only while something is in flight: an empty list or one holding
-    // only failed jobs leaves the tab idle.
     refetchInterval: (query) =>
       query.state.data?.jobs.some(isJobInFlight) ? POLL_INTERVAL_MS : false,
   });
@@ -181,8 +177,6 @@ export function useAudioGenerationJob({
     onSuccess: async (_data, id) => {
       toast.success(MESSAGES.SUCCESS.AUDIO_GENERATION_QUEUED);
       watchSource(queryClient, sourceType, id);
-      // Show "Queued" straight away rather than the Generate button again
-      // while the refetch is in flight. The refetch then has the last word.
       await queryClient.cancelQueries({ queryKey: audioKeys.jobs() });
       queryClient.setQueryData<AudioJobsResponse>(audioKeys.jobs(), (old) => ({
         jobs: [

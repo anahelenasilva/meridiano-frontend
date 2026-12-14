@@ -107,7 +107,6 @@ describe("YoutubeTranscriptionsPage categories", () => {
     expect(within(awayRow).queryByText("tech")).not.toBeInTheDocument();
     expect(within(awayRow).queryByText("travel")).not.toBeInTheDocument();
 
-    // No extra per-row requests: only the transcriptions list GET.
     const listCalls = fetchMock.mock.calls.filter(
       ([url]) => typeof url === "string" && url.includes("/api/youtube/transcriptions") && !url.includes("/jobs"),
     );
@@ -123,7 +122,6 @@ describe("YoutubeTranscriptionsPage categories", () => {
     fireEvent.click(screen.getByRole("button", { name: /edit categories for augusto galego/i }));
 
     await waitFor(() => expect(screen.getByText("Edit Categories")).toBeInTheDocument());
-    // Pre-filled with the channel's current categories.
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("tech")).toBeInTheDocument();
 

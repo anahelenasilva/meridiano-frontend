@@ -48,6 +48,29 @@ describe("the head of index.html", () => {
     );
   });
 
+  it("keeps og:image a relative path while Meridiano has no public origin", () => {
+    expect(metaContent('meta[property="og:image"]')).toMatch(/^\/[^/]/);
+  });
+
+  it("requests only the font weights the app renders with, so bold Inter and inline code keep their faces", () => {
+    const fontsHref = head
+      .querySelector('link[rel="stylesheet"][href^="https://fonts.googleapis.com/css2"]')
+      ?.getAttribute("href");
+    expect(fontsHref).toBeTruthy();
+    const weights = Object.fromEntries(
+      new URL(fontsHref!).searchParams
+        .getAll("family")
+        .map((family) => family.split(":wght@"))
+        .map(([name, wght]) => [name, wght?.split(";")]),
+    );
+
+    expect(weights).toEqual({
+      "Playfair Display": ["600", "700", "800"],
+      Inter: ["400", "500", "600"],
+      "JetBrains Mono": ["400", "500"],
+    });
+  });
+
   it("repeats og:description as name=description", () => {
     expect(metaContent('meta[name="description"]')).toBe(metaContent('meta[property="og:description"]'));
   });
