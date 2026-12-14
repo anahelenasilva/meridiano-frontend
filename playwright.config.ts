@@ -51,6 +51,7 @@ export default defineConfig({
     env: { VITE_API_BASE_URL: E2E_ORIGIN },
     url: E2E_ORIGIN,
     timeout: 120 * 1000,
+    // A server already on this port may not point its API at its own origin.
     reuseExistingServer: false,
   },
 });

@@ -76,6 +76,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemTheme = useSyncExternalStore(subscribeToSystemTheme, getSystemTheme, () => 'light' as const);
   const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
+  // Layout effect so the first paint already has the right theme class.
   useLayoutEffect(() => {
     applyThemeClass(resolvedTheme);
   }, [resolvedTheme]);
