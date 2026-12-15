@@ -77,7 +77,7 @@ Page or component
 
 ### The fetch wrapper (`src/services/api.ts`)
 
-- `getApiBaseUrl()` returns `VITE_API_BASE_URL` in development (default `http://localhost:3001`), and in every other mode the page's own origin, whatever `VITE_API_BASE_URL` holds. `vite preview` proxies `/api` to the API at `http://127.0.0.1:3001` (`server.proxy` in `vite.config.ts`), so the app needs no CORS under any hostname.
+- `getApiBaseUrl()` returns `VITE_API_BASE_URL` in development (default `http://localhost:3001`), and in every other mode the page's own origin, whatever `VITE_API_BASE_URL` holds. `pnpm serve` (`deploy/serve.mjs`) forwards `/api` to the API at `http://127.0.0.1:3001`, so the app needs no CORS under any hostname.
 - `apiFetch` reads the token from `localStorage` (`auth_token`) and sends it as `Authorization: Bearer <token>`.
 - A 401 with a token present expires the session: it clears stored auth and reloads, which drops the query cache and lands on the login form.
 - Other non-2xx responses throw the error built by `parseErrorResponse` in `src/utils/api-error.ts`.
@@ -167,7 +167,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 | Playwright            | End-to-end tests in `e2e/`     |
 
 - Tests sit next to the module they cover as `<module>.test.ts(x)`.
-- Tests of repo-root config, which sits outside Vitest's `src/**` include, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs` and `src/test/eslint-guardrails.test.ts` for `eslint.config.mjs`. Tests of `e2e/` helpers sit next to them as `e2e/*.test.ts` and run in Vitest. Each Playwright project sets `testMatch`, so Playwright skips them.
+- Tests of repo-root config, which sits outside Vitest's `src/**` include, live in `src/test/`, e.g. `src/test/dependency-boundaries.test.ts` for `.dependency-cruiser.cjs` and `src/test/eslint-guardrails.test.ts` for `eslint.config.mjs`. Tests of `e2e/` helpers sit next to them as `e2e/*.test.ts` and run in Vitest. Each Playwright project sets `testMatch`, so Playwright skips them. `deploy/serve.test.ts` covers the Pi's server, `deploy/serve.mjs`, the same way, in Vitest's `node` environment.
 - Page and component tests that need server data either stub the global `fetch` and render in a real `QueryClientProvider`, or mock `@/hooks/useApi`.
 - Query hook tests stub the global `fetch` and render the hook in a fresh `QueryClientProvider` with retries off.
 - A test that stubs `fetch` imports `jsonResponse`, `emptyResponse` and `installFetchRoutes` from `src/test/fetch-stub.ts` instead of building its own response objects. `jsonResponse(body, status)` builds a JSON response; `emptyResponse(status)` builds one with no body, such as a 204; `installFetchRoutes(fetchMock, routes)` answers each request from a table keyed `"<METHOD> <url fragment>"`, first match wins, and answers anything unrouted with `{}`. A page test renders through `renderWithProviders(ui, url)` from `src/test/render-with-providers.tsx`, which supplies a fresh `QueryClientProvider` with retries off and a `MemoryRouter`; wrap the page in `<Routes>` when it reads route params. Keep a local `renderPage` only as a one-line call to it, or when the page needs other providers.
@@ -175,7 +175,7 @@ Spec: [`docs/00-dark-theme/tech-spec.md`](./00-dark-theme/tech-spec.md)
 - Query by role, label or text, and use `data-testid` only as a last resort.
 - The e2e suite needs no backend. `playwright.config.ts` starts only Vite, on its own port with `VITE_API_BASE_URL` set to that origin, so every API call is a same-origin `/api` request. The fixture in `e2e/fixtures.ts` answers each one from `e2e/mock-data.ts`, whose bodies are typed against the generated `src/types/api.ts` (or the app's own types in `src/types/` where the spec declares no body), and fails the test naming any `/api` request with no answer. A test adds or overrides answers with `api.answer(...)`. Signed-in projects load a fake session from `e2e/e2e-target.ts`; nothing logs in. `e2e/login.spec.ts` is the one test of the login form, with the login request mocked.
 - `e2e/sign-in.mjs` is the one sign-in module for the local backend, called by the visual-check skill's `login.mjs`. It reads `E2E_USERNAME` and `E2E_PASSWORD` from the environment or the main checkout's `.env.test`, logs in through `POST /api/auth/login`, caches the session in `~/.cache/meridiano/session.json` for about a day and writes the caller's storage-state file.
-- `pnpm typecheck` also type-checks the TypeScript in `e2e/` and `playwright.config.ts`, through the root `tsconfig.json`.
+- `pnpm typecheck` also type-checks the TypeScript in `e2e/` and `playwright.config.ts`, and `deploy/` (its `.mjs` through `// @ts-check` and `allowJs`), through the root `tsconfig.json`.
 
 ```bash
 pnpm test        # Vitest, single run

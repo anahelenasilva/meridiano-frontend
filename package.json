@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "serve": "vite preview --port 8080 --host ::",
+    "serve": "node deploy/serve.mjs",
     "generate:api-types": "openapi-typescript ${OPENAPI_SPEC_URL:-https://raw.githubusercontent.com/anahelenasilva/meridiano-nestjs/main/openapi.json} -o src/types/api.ts",
     "lint": "eslint .",
     "lint:boundaries": "depcruise src --output-type err-long",

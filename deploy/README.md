@@ -18,7 +18,7 @@ Rollback is pure code: rebuild the previous commit.
 | --- | --- | --- |
 | `deploy.sh` | `/usr/local/bin/meridiano-frontend-deploy` | Fetch, build, restart, roll back on failure |
 | `meridiano-frontend-deploy.timer` | systemd | Runs the script every two minutes |
-| `meridiano-frontend.service` | systemd | The app itself, `vite preview` on port 8080 as `anahelena` |
+| `meridiano-frontend.service` | systemd | The app itself, `node deploy/serve.mjs` on port 8080 as `anahelena` |
 
 The script runs as root so it can restart the unit. Every `git` and `pnpm` call
 drops to `anahelena` with `sudo -u`. Running those as root would leave
@@ -63,27 +63,35 @@ Nothing else needs configuring. The script's defaults already match this Pi: the
 checkout at `/home/anahelena/dev/meridiano-frontend`, the `anahelena` user,
 `meridiano-frontend.service`, and port 8080.
 
-## Hostnames
+## The app server
 
-Vite answers 403 to any hostname it doesn't know. IPs and localhost always
-work. To reach the app by name, list the names in `ALLOWED_HOSTS` on the app
-unit. The tailnet name lives there instead of in `vite.config.ts` because this
-repo is public.
+`meridiano-frontend.service` runs `deploy/serve.mjs` on Node 24.2 or newer. It
+serves `dist/`, answers route paths with `index.html`, and forwards `/api` to
+the API at `http://127.0.0.1:3001`. It answers under any hostname, so the app
+needs no `ALLOWED_HOSTS` setting.
+
+The unit starts `node` directly, not `pnpm serve`. A `pnpm` parent process
+stays alive next to the server and uses about twice the server's memory.
 
 ```sh
 sudo systemctl edit meridiano-frontend
 ```
 
-Add this in the editor, save, then restart:
+Add this in the editor, save, then restart. The empty `ExecStart=` clears the
+old command. Use the path `command -v node` prints for `anahelena`:
 
 ```ini
 [Service]
-Environment=ALLOWED_HOSTS=anaspi.local,anaspi.<tailnet>.ts.net
+ExecStart=
+ExecStart=/usr/bin/node /home/anahelena/dev/meridiano-frontend/deploy/serve.mjs
 ```
 
 ```sh
 sudo systemctl restart meridiano-frontend
 ```
+
+`PORT` (default 8080) and `API_ORIGIN` (default `http://127.0.0.1:3001`) on the
+unit override the two defaults.
 
 ## Day to day
 
@@ -131,8 +139,8 @@ touched and `git clean` is never called, so the stray `.next/` and
 
 ## Known trade-offs
 
-`pnpm run build` rewrites `dist/` while the old `vite preview` is still serving
-from it. `vite preview` is a static file server that reads from disk per
+`pnpm run build` rewrites `dist/` while the old server is still serving
+from it. `deploy/serve.mjs` looks up each file on disk per
 request, so during the build window a request can briefly 404 on a chunk that
 has not been rewritten yet. The window is the length of one `vite build` (tens
 of seconds) and only on a deploy. For a personal dashboard that is fine. If it

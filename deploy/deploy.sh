@@ -107,7 +107,7 @@ main() {
 
   log "deploying ${old:0:12} -> ${new:0:12}"
 
-  # vite preview keeps serving the old dist/ from disk through the build. Only
+  # deploy/serve.mjs keeps serving the old dist/ from disk through the build. Only
   # the restart below is downtime. See the dist-rewrite note in deploy/README.md.
   if checkout_and_build "$new"; then
     systemctl restart "$SERVICE" || true
