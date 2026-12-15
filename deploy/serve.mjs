@@ -6,14 +6,15 @@
 // stripping alone adds about 24 MB of memory.
 //
 //   PORT=8080 API_ORIGIN=http://127.0.0.1:3001 node deploy/serve.mjs
-import { createReadStream } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { open, stat } from "node:fs/promises";
 import { createServer, request } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
+import { pipeline } from "node:stream";
 import { gzipSync } from "node:zlib";
 
 /** @typedef {import("node:http").IncomingMessage} Request */
 /** @typedef {import("node:http").ServerResponse} Response */
+/** @typedef {{ path: string; mtimeMs: number }} DistFile */
 
 /** @type {Record<string, string>} */
 const CONTENT_TYPES = {
@@ -52,6 +53,7 @@ function proxy(req, res, apiOrigin) {
  * is missing, a directory, or escapes root (`/..%2fsecret.txt`).
  * @param {string} root
  * @param {string} pathname
+ * @returns {Promise<DistFile | undefined>}
  */
 async function findFile(root, pathname) {
   const path = resolve(join(root, pathname));
@@ -63,34 +65,55 @@ async function findFile(root, pathname) {
 export function createAppServer(/** @type {{ distDir: string; apiOrigin: string }} */ { distDir, apiOrigin }) {
   const root = resolve(distDir);
   // Each text file is gzipped once. Gzipping per request grew the process by
-  // about 70 MB over 50 page loads. Keyed by mtime, so a rebuilt file is
-  // compressed again.
-  /** @type {Map<string, Buffer>} */
+  // about 70 MB over 50 page loads. A rebuilt file has a new mtime and is
+  // compressed again, replacing its old entry.
+  /** @type {Map<string, { mtimeMs: number; body: Buffer }>} */
   const gzipped = new Map();
+
+  /** @param {DistFile} file */
+  async function gzippedBody(file) {
+    const cached = gzipped.get(file.path);
+    if (cached?.mtimeMs === file.mtimeMs) return cached.body;
+    const handle = await open(file.path);
+    const body = gzipSync(await handle.readFile().finally(() => handle.close()));
+    gzipped.set(file.path, { mtimeMs: file.mtimeMs, body });
+    return body;
+  }
 
   /**
    * @param {Request} req
    * @param {Response} res
-   * @param {{ path: string; mtimeMs: number }} file
+   * @param {DistFile} file
    * @param {string} cacheControl
    */
   async function sendFile(req, res, file, cacheControl) {
     const ext = extname(file.path);
+    const compressible = COMPRESSIBLE.has(ext);
+    const gzip = compressible && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+
+    // The file is opened before any header is set. A deploy rewrites dist/
+    // while this server runs, so a file found a moment ago can be gone: that
+    // answers 404 instead of crashing the process.
+    let body;
+    /** @type {import("node:fs/promises").FileHandle | undefined} */
+    let handle;
+    try {
+      if (gzip) body = await gzippedBody(file);
+      else handle = await open(file.path);
+    } catch {
+      res.writeHead(404).end();
+      return;
+    }
+
     res.setHeader("Content-Type", CONTENT_TYPES[ext] ?? "application/octet-stream");
     res.setHeader("Cache-Control", cacheControl);
-    if (!COMPRESSIBLE.has(ext)) return createReadStream(file.path).pipe(res);
-
-    res.setHeader("Vary", "Accept-Encoding");
-    if (!/\bgzip\b/.test(req.headers["accept-encoding"] ?? "")) return createReadStream(file.path).pipe(res);
-
-    const key = `${file.path}:${file.mtimeMs}`;
-    let body = gzipped.get(key);
-    if (!body) {
-      body = gzipSync(await readFile(file.path));
-      gzipped.set(key, body);
+    if (compressible) res.setHeader("Vary", "Accept-Encoding");
+    if (body) {
+      res.setHeader("Content-Encoding", "gzip");
+      res.end(body);
     }
-    res.setHeader("Content-Encoding", "gzip");
-    res.end(body);
+    // pipeline closes the file when the browser disconnects or a read fails.
+    if (handle) pipeline(handle.createReadStream(), res, () => {});
   }
 
   return createServer(async (req, res) => {
