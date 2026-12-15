@@ -30,7 +30,7 @@ describe("bookmark API helpers", () => {
     await fetchBookmarks(1, 20);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/bookmarks?page=1&per_page=20"),
+      `${getApiBaseUrl()}/api/bookmarks?page=1&per_page=20`,
       expect.objectContaining({
         headers: expect.objectContaining({
           "Content-Type": "application/json",
@@ -45,7 +45,7 @@ describe("bookmark API helpers", () => {
     await checkBookmark("article-123");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/bookmarks/check/article-123"),
+      `${getApiBaseUrl()}/api/bookmarks/check/article-123`,
       expect.any(Object),
     );
   });
@@ -56,7 +56,7 @@ describe("bookmark API helpers", () => {
     await removeBookmark("article-123");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/bookmarks?article_id=article-123"),
+      `${getApiBaseUrl()}/api/bookmarks?article_id=article-123`,
       expect.objectContaining({
         method: "DELETE",
       }),
