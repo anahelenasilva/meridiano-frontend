@@ -1,5 +1,6 @@
 // @ts-check
-// The production server on the Pi, run by `pnpm serve` after `pnpm build`.
+// The production server on the Pi, started by meridiano-frontend.service after
+// `pnpm build` (see deploy/README.md), or by `pnpm serve` locally.
 // Serves dist/, answers route paths with index.html so React Router can route
 // them, and forwards /api to the API. Plain JS, not TypeScript: Node's type
 // stripping alone adds about 24 MB of memory.
