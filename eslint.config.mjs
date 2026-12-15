@@ -148,9 +148,9 @@ export default defineConfig([
     },
   },
   {
-    // Node scripts: the shared sign-in module and the skills' helpers run
-    // under node, not in the browser.
-    files: ["e2e/**/*.mjs", ".claude/**/*.mjs"],
+    // Node scripts: the shared sign-in module, the skills' helpers and the Pi
+    // server run under node, not in the browser.
+    files: ["e2e/**/*.mjs", ".claude/**/*.mjs", "deploy/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
   {
