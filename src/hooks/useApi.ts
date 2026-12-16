@@ -28,6 +28,7 @@ import {
   fetchProfiles,
   fetchTranscription,
   fetchTranscriptions,
+  moveTranscriptionToChannel,
   removeBookmark,
   renameCategory,
   saveNote,
@@ -545,6 +546,19 @@ export function useDeleteTranscription() {
   return useMutation({
     mutationFn: (id: string) => deleteTranscription(id),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
+    },
+  });
+}
+
+export function useMoveTranscriptionToChannel() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, channelId }: { id: string; channelId: string }) =>
+      moveTranscriptionToChannel(id, channelId),
+    onSuccess: (_data, { id }) => {
+      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcription(id) });
       queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
     },
   });

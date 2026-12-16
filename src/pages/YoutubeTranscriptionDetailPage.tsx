@@ -1,6 +1,7 @@
 import { AudioSection } from "@/components/AudioSection";
 import { BackButton } from "@/components/BackButton";
 import { CustomPromptDisplay } from "@/components/CustomPromptDisplay";
+import MoveTranscriptionChannelModal from "@/components/MoveTranscriptionChannelModal";
 import { NoteEditor } from "@/components/NoteEditor";
 import { AskPanel } from "@/components/AskPanel";
 import { YoutubeThumbnail } from "@/components/YoutubeThumbnail";
@@ -8,13 +9,15 @@ import { useTranscription } from "@/hooks/useApi";
 import { useAudioGenerationJob } from "@/hooks/useAudioGenerationJobs";
 import { useNoteDraft } from "@/hooks/useNoteDraft";
 import { formatMeridiano } from "@/utils/meridiano-day";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 export default function YoutubeTranscriptionDetailPage() {
   const { id } = useParams();
   const { data, isLoading } = useTranscription(id);
+  const [isMoveOpen, setIsMoveOpen] = useState(false);
   const noteDraft = useNoteDraft({
     sourceType: "transcription",
     sourceId: id ?? "",
@@ -68,9 +71,20 @@ export default function YoutubeTranscriptionDetailPage() {
         </a>
 
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
-            {video.channelName}
-          </p>
+          <div className="flex items-center gap-1 mb-3">
+            <p className="text-xs font-medium uppercase tracking-widest text-primary">
+              {video.channelName}
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsMoveOpen(true)}
+              aria-label="Move to another channel"
+              title="Move to another channel"
+              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <h1 className="font-serif text-3xl font-bold leading-tight mb-2">{video.videoTitle}</h1>
           <p className="text-sm text-muted-foreground">{displayDate}</p>
         </div>
@@ -118,6 +132,14 @@ export default function YoutubeTranscriptionDetailPage() {
           {video.transcriptionText}
         </div>
       </section>
+
+      {isMoveOpen && (
+        <MoveTranscriptionChannelModal
+          transcription={video}
+          open={isMoveOpen}
+          onOpenChange={setIsMoveOpen}
+        />
+      )}
     </div>
   );
 }

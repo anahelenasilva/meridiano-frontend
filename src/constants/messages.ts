@@ -4,6 +4,7 @@ export const MESSAGES = {
     ARTICLE_UNARCHIVED: 'Article restored',
     AUDIO_GENERATION_QUEUED: "Audio Summary queued. It will play on this page when it's ready.",
     FEEDBACK_SENT: 'Issue created',
+    TRANSCRIPTION_MOVED: 'Video moved to',
   },
 
   ERROR: {
@@ -18,6 +19,7 @@ export const MESSAGES = {
     ARTICLE_ADD: 'Error adding article:',
     ARTICLE_DELETE: 'Error deleting article:',
     TRANSCRIPTION_DELETE: 'Error deleting transcription:',
+    TRANSCRIPTION_MOVE: 'Error moving video:',
     GENERIC: 'An error occurred',
     LOADING_CHANNELS: 'Error loading channels',
     LOADING_TRANSCRIPTIONS: 'Error loading transcriptions',

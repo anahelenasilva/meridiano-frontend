@@ -436,6 +436,15 @@ export async function dismissTranscriptionJob(jobId: string) {
   );
 }
 
+/** Moves a YouTube Transcription to another YouTube Channel. `channelId` is the channel's `id`. */
+export async function moveTranscriptionToChannel(id: string, channelId: string) {
+  const body: components["schemas"]["MoveTranscriptionChannelDto"] = { channelId };
+  return apiFetch<ApiResponseBody<"/api/youtube/transcriptions/{id}", "patch">>(
+    `/api/youtube/transcriptions/${id}`,
+    { method: "PATCH", body: JSON.stringify(body) },
+  );
+}
+
 export async function deleteTranscription(id: string) {
   return apiFetch<{ success: boolean }>(`/api/youtube/transcriptions/${id}`, { method: "DELETE" });
 }
