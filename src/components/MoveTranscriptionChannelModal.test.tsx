@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFetchRoutes, jsonResponse } from "@/test/fetch-stub";
 import { renderWithProviders } from "@/test/render-with-providers";
-import type { YouTubeChannel } from "@/types";
+import { youtubeChannel } from "@/test/youtube-fixtures";
 import { toast } from "@/utils/toast";
 import MoveTranscriptionChannelModal from "./MoveTranscriptionChannelModal";
 
@@ -13,14 +13,10 @@ vi.mock("@/utils/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-function channel(id: string, name: string, enabled = true): YouTubeChannel {
-  return { id, channelId: `UC-${id}`, name, url: "", description: "", enabled, maxVideos: 5, categories: [] };
-}
-
 const CHANNELS = [
-  channel("ch-1", "Tech Weekly"),
-  channel("ch-2", "Science Daily"),
-  channel("ch-3", "Old Podcast", false),
+  youtubeChannel("ch-1", "Tech Weekly"),
+  youtubeChannel("ch-2", "Science Daily"),
+  youtubeChannel("ch-3", "Old Podcast", false),
 ];
 
 const TRANSCRIPTION = { id: "tr-1", channelId: "ch-1", channelName: "Tech Weekly" };
@@ -38,10 +34,6 @@ async function openDropdown() {
 }
 
 beforeEach(() => {
-  Element.prototype.scrollIntoView = vi.fn();
-  Element.prototype.hasPointerCapture = vi.fn().mockReturnValue(false);
-  Element.prototype.setPointerCapture = vi.fn();
-  Element.prototype.releasePointerCapture = vi.fn();
   fetchMock.mockReset();
   vi.mocked(toast.success).mockReset();
   vi.mocked(toast.error).mockReset();
