@@ -28,6 +28,7 @@ import {
   fetchProfiles,
   fetchTranscription,
   fetchTranscriptions,
+  moveTranscriptionToChannel,
   removeBookmark,
   renameCategory,
   saveNote,
@@ -547,6 +548,22 @@ export function useDeleteTranscription() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
     },
+  });
+}
+
+export function useMoveTranscriptionToChannel() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, channelId }: { id: string; channelId: string }) =>
+      moveTranscriptionToChannel(id, channelId),
+    // Returned so `mutateAsync` resolves only after both refetches land, and a
+    // dialog reopened straight after the move starts on the new channel.
+    onSuccess: (_data, { id }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: youtubeKeys.transcription(id) }),
+        queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() }),
+      ]),
   });
 }
 

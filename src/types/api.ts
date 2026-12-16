@@ -675,7 +675,8 @@ export interface paths {
         delete: operations["YoutubeTranscriptionsController_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Move a YouTube transcription to another YouTube channel */
+        patch: operations["YoutubeTranscriptionsController_moveToChannel"];
         trace?: never;
     };
     "/api/youtube/transcriptions/{id}/audio": {
@@ -951,6 +952,10 @@ export interface components {
                 id: string;
                 username: string;
             };
+        };
+        MoveTranscriptionChannelDto: {
+            /** Format: uuid */
+            channelId: string;
         };
         NoteResponseDto: {
             content: string;
@@ -2908,6 +2913,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedResponseDto"];
+                };
+            };
+            /** @description YouTube transcription not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    YoutubeTranscriptionsController_moveToChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTranscriptionChannelDto"];
+            };
+        };
+        responses: {
+            /** @description Transcription moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request failed class-validator validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorResponseDto"];
+                };
             };
             /** @description Missing or invalid bearer token */
             401: {
