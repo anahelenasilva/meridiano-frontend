@@ -19,6 +19,7 @@ import { MESSAGES } from "@/constants/messages";
 import { useChannels, useMoveTranscriptionToChannel } from "@/hooks/useApi";
 import type { YouTubeTranscription } from "@/types";
 import { getErrorMessage } from "@/utils/api-error";
+import { moveChannelOptions } from "@/utils/move-channel-options";
 import { toast } from "@/utils/toast";
 import { Loader2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -38,21 +39,10 @@ export default function MoveTranscriptionChannelModal({
   const { data: channelsData } = useChannels();
   const moveMutation = useMoveTranscriptionToChannel();
 
-  const options = useMemo(() => {
-    const channels = (channelsData ?? []).map((c) => ({
-      id: c.id,
-      name: c.name,
-      enabled: c.enabled,
-    }));
-    if (!channels.some((c) => c.id === transcription.channelId)) {
-      channels.unshift({
-        id: transcription.channelId,
-        name: transcription.channelName,
-        enabled: true,
-      });
-    }
-    return channels;
-  }, [channelsData, transcription.channelId, transcription.channelName]);
+  const options = useMemo(
+    () => moveChannelOptions(channelsData, transcription),
+    [channelsData, transcription],
+  );
 
   const hasChanged = channelId !== transcription.channelId;
 
@@ -90,7 +80,7 @@ export default function MoveTranscriptionChannelModal({
             <SelectContent>
               {options.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
-                  {c.enabled ? c.name : `${c.name} (disabled)`}
+                  {c.label}
                 </SelectItem>
               ))}
             </SelectContent>
