@@ -557,10 +557,13 @@ export function useMoveTranscriptionToChannel() {
   return useMutation({
     mutationFn: ({ id, channelId }: { id: string; channelId: string }) =>
       moveTranscriptionToChannel(id, channelId),
-    onSuccess: (_data, { id }) => {
-      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcription(id) });
-      queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
-    },
+    // Returned so `mutateAsync` resolves only after both refetches land, and a
+    // dialog reopened straight after the move starts on the new channel.
+    onSuccess: (_data, { id }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: youtubeKeys.transcription(id) }),
+        queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() }),
+      ]),
   });
 }
 
