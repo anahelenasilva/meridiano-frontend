@@ -369,12 +369,11 @@ describe("YoutubeTranscriptionsPage follows Audio Generation Jobs without a relo
     const routes = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
       const method = (options.method || "GET").toUpperCase();
-      if (method === "GET" && url.includes("/api/youtube/channels")) {
-        return Promise.resolve(jsonResponse([{ id: "ch-1", name: "Augusto Galego", enabled: true }]));
-      }
       if (method === "POST" && url.includes("/api/youtube/transcriptions")) {
         added = true;
-        return Promise.resolve(jsonResponse({ queued: 1, jobs: [] }));
+        return Promise.resolve(
+          jsonResponse({ accepted: ["https://youtu.be/v3"], skipped: [], rejected: [] }),
+        );
       }
       return routes(url, options);
     });
@@ -389,12 +388,62 @@ describe("YoutubeTranscriptionsPage follows Audio Generation Jobs without a relo
     fireEvent.change(within(dialog).getByLabelText(/video urls/i), {
       target: { value: "https://youtu.be/v3" },
     });
-    fireEvent.click(within(dialog).getByRole("combobox"));
-    fireEvent.click(await screen.findByRole("option", { name: "Augusto Galego" }));
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /generate audio/i }));
     fireEvent.click(within(dialog).getByRole("button", { name: /add videos/i }));
 
     await screen.findByText("Video Three");
     expect(await screen.findByText("Queued")).toBeInTheDocument();
+  });
+});
+
+describe("YoutubeTranscriptionsPage Add YouTube Videos dialog", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it("asks for no channel, posts no channelId, and lists each rejected URL with its reason", async () => {
+    stubTranscriptionsApi();
+    const routes = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, options: RequestInit = {}) => {
+      if ((options.method || "GET").toUpperCase() === "POST" && url.endsWith("/api/youtube/transcriptions")) {
+        return Promise.resolve(
+          jsonResponse({
+            accepted: [],
+            skipped: [],
+            rejected: [
+              { url: "https://youtu.be/private1", reason: "Video is private" },
+              { url: "https://youtu.be/gone2", reason: "Video not found" },
+            ],
+          }),
+        );
+      }
+      return routes(url, options);
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: /add video/i }));
+    const dialog = await screen.findByRole("dialog", { name: "Add YouTube Videos" });
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/single channel/i)).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/video urls/i), {
+      target: { value: "https://youtu.be/private1\nhttps://youtu.be/gone2" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /add videos/i }));
+
+    const rejected = await within(dialog).findByRole("region", { name: "2 URLs were not added" });
+    expect(within(rejected).getByText("https://youtu.be/private1")).toBeInTheDocument();
+    expect(within(rejected).getByText("Video is private")).toBeInTheDocument();
+    expect(within(rejected).getByText("https://youtu.be/gone2")).toBeInTheDocument();
+    expect(within(rejected).getByText("Video not found")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add YouTube Videos" })).toBeInTheDocument();
+
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith("/api/youtube/transcriptions") && (init as RequestInit)?.method === "POST",
+    )!;
+    const body = JSON.parse(String((post[1] as RequestInit).body)) as Record<string, unknown>;
+    expect(body.urls).toEqual(["https://youtu.be/private1", "https://youtu.be/gone2"]);
+    expect(body).not.toHaveProperty("channelId");
   });
 });

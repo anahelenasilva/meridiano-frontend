@@ -880,7 +880,11 @@ export interface components {
             url: string;
         };
         CreateYoutubeTranscriptionDto: {
-            channelId: string;
+            /**
+             * @deprecated
+             * @description Ignored. Each video is filed under the YouTube Channel that uploaded it.
+             */
+            channelId?: string;
             customPrompt?: string;
             generateAudio?: boolean;
             urls: string[];

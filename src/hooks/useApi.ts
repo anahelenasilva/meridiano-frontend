@@ -499,15 +499,13 @@ export function useAddTranscriptions() {
   return useMutation({
     mutationFn: ({
       urls,
-      channelId,
       customPrompt,
       generateAudio,
     }: {
       urls: string[];
-      channelId: string;
       customPrompt?: string;
       generateAudio?: boolean;
-    }) => createTranscriptions(urls, channelId, customPrompt, generateAudio),
+    }) => createTranscriptions(urls, customPrompt, generateAudio),
     onSuccess: (_data, { generateAudio }) => {
       queryClient.invalidateQueries({ queryKey: youtubeKeys.transcriptions() });
       queryClient.invalidateQueries({ queryKey: youtubeKeys.failedTranscriptionJobs() });

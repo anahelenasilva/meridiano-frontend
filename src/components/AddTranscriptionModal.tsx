@@ -1,17 +1,10 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CustomPromptInput } from "@/components/CustomPromptInput";
-import { useChannels, useAddTranscriptions } from "@/hooks/useApi";
+import { useAddTranscriptions } from "@/hooks/useApi";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -51,7 +44,7 @@ function summarizeEnqueueResult(result: EnqueueTranscriptionsResponse): string {
   }
 
   if (rejected.length > 0) {
-    parts.push(`${rejected.length} rejected (${rejected[0].reason})`);
+    parts.push(`${rejected.length} rejected`);
   }
 
   return `${parts.join(", ")}.`;
@@ -62,21 +55,18 @@ export default function AddTranscriptionModal({
   onOpenChange,
 }: AddTranscriptionModalProps) {
   const [rawUrls, setRawUrls] = useState("");
-  const [selectedChannelId, setSelectedChannelId] = useState("");
+  const [rejected, setRejected] = useState<EnqueueTranscriptionsResponse["rejected"]>([]);
   const [customPrompt, setCustomPrompt] = useState("");
   const [generateAudio, setGenerateAudio] = useState(false);
 
   const urls = useMemo(() => parseVideoUrls(rawUrls), [rawUrls]);
   const isOverCap = urls.length > MAX_URLS_PER_BATCH;
 
-  const { data: channelsData } = useChannels();
   const addTranscriptions = useAddTranscriptions();
-
-  const channels = channelsData?.filter((c) => c.enabled) ?? [];
 
   const resetForm = () => {
     setRawUrls("");
-    setSelectedChannelId("");
+    setRejected([]);
     setCustomPrompt("");
     setGenerateAudio(false);
   };
@@ -87,21 +77,21 @@ export default function AddTranscriptionModal({
       toast.error(MESSAGES.VALIDATION.NO_URLS);
       return;
     }
-    if (!selectedChannelId) {
-      toast.error(MESSAGES.VALIDATION.SELECT_CHANNEL);
-      return;
-    }
+    setRejected([]);
 
     try {
       const result = await addTranscriptions.mutateAsync({
         urls,
-        channelId: selectedChannelId,
         customPrompt: customPrompt.trim() || undefined,
         generateAudio,
       });
 
       const notify = result.accepted.length > 0 ? toast.success : toast.info;
       notify(summarizeEnqueueResult(result));
+      if (result.rejected.length > 0) {
+        setRejected(result.rejected);
+        return;
+      }
       onOpenChange(false);
       resetForm();
     } catch (e) {
@@ -122,8 +112,9 @@ export default function AddTranscriptionModal({
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">Add YouTube Videos</DialogTitle>
           <DialogDescription>
-            Paste one or more video URLs for a single channel. They are queued and processed in
-            the background, so you can close this right away.
+            Paste one or more video URLs, from any channels. Each video is filed under the channel
+            that uploaded it. They are queued and processed in the background, so you can close
+            this right away.
           </DialogDescription>
         </DialogHeader>
 
@@ -155,25 +146,26 @@ export default function AddTranscriptionModal({
               </p>
             </div>
 
-            <div>
-              <Label className="text-muted-foreground mb-2 block">Channel</Label>
-              <Select
-                value={selectedChannelId}
-                onValueChange={setSelectedChannelId}
-                disabled={addTranscriptions.isPending}
+            {rejected.length > 0 ? (
+              <section
+                aria-labelledby="rejectedUrlsHeading"
+                className="border-destructive/40 bg-destructive/5 rounded-md border p-3"
               >
-                <SelectTrigger className="bg-background">
-                  <SelectValue placeholder="Select a channel" />
-                </SelectTrigger>
-                <SelectContent>
-                  {channels.map((channel) => (
-                    <SelectItem key={channel.id} value={channel.id}>
-                      {channel.name}
-                    </SelectItem>
+                <h3 id="rejectedUrlsHeading" className="text-destructive text-sm font-medium">
+                  {rejected.length === 1
+                    ? "1 URL was not added"
+                    : `${rejected.length} URLs were not added`}
+                </h3>
+                <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
+                  {rejected.map(({ url, reason }, index) => (
+                    <li key={`${index}-${url}`} className="text-xs">
+                      <span className="block font-mono break-all">{url}</span>
+                      <span className="text-muted-foreground block">{reason}</span>
+                    </li>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
+                </ul>
+              </section>
+            ) : null}
 
             <CustomPromptInput value={customPrompt} onChange={setCustomPrompt} />
 
@@ -200,12 +192,7 @@ export default function AddTranscriptionModal({
             </Button>
             <Button
               type="submit"
-              disabled={
-                urls.length === 0 ||
-                isOverCap ||
-                !selectedChannelId ||
-                addTranscriptions.isPending
-              }
+              disabled={urls.length === 0 || isOverCap || addTranscriptions.isPending}
             >
               {addTranscriptions.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-1" />

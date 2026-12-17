@@ -44,7 +44,6 @@ export const MESSAGES = {
 
   VALIDATION: {
     NO_URLS: 'Please enter at least one video URL',
-    SELECT_CHANNEL: 'Please select a channel',
     SELECT_FEED_PROFILE: 'Please select a feed profile',
     INVALID_FILE_TYPE: 'Please select a markdown (.md) file',
     SELECT_FILE: 'Please select a file to upload',
