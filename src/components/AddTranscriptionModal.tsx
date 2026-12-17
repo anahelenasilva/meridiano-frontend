@@ -19,7 +19,7 @@ import { MESSAGES } from "@/constants/messages";
 import { getErrorMessage } from "@/utils/api-error";
 import { parseVideoUrls } from "@/utils/parse-video-urls";
 import { rejectedUrlsHeading, summarizeEnqueueResult } from "@/utils/enqueue-summary";
-import type { EnqueueTranscriptionsResponse } from "@/types";
+import type { RejectedVideoUrl } from "@/types";
 
 // Mirrors the backend's @ArrayMaxSize on the batch DTO. Guarding here keeps
 // the user out of Nest's array-shaped validation error, which the shared
@@ -36,7 +36,7 @@ export default function AddTranscriptionModal({
   onOpenChange,
 }: AddTranscriptionModalProps) {
   const [rawUrls, setRawUrls] = useState("");
-  const [rejected, setRejected] = useState<EnqueueTranscriptionsResponse["rejected"]>([]);
+  const [rejected, setRejected] = useState<RejectedVideoUrl[]>([]);
   const [customPrompt, setCustomPrompt] = useState("");
   const [generateAudio, setGenerateAudio] = useState(false);
 

@@ -213,8 +213,13 @@ export interface ArticlesQueryParams {
 
 export type AskModel = components["schemas"]["AskModelDto"];
 
+export interface RejectedVideoUrl {
+  url: string;
+  reason: string;
+}
+
 export interface EnqueueTranscriptionsResponse {
   accepted: string[];
   skipped: string[];
-  rejected: { url: string; reason: string }[];
+  rejected: RejectedVideoUrl[];
 }
