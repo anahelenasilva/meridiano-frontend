@@ -18,6 +18,7 @@ import { toast } from "@/utils/toast";
 import { MESSAGES } from "@/constants/messages";
 import { getErrorMessage } from "@/utils/api-error";
 import { parseVideoUrls } from "@/utils/parse-video-urls";
+import { rejectedUrlsHeading, summarizeEnqueueResult } from "@/utils/enqueue-summary";
 import type { EnqueueTranscriptionsResponse } from "@/types";
 
 // Mirrors the backend's @ArrayMaxSize on the batch DTO. Guarding here keeps
@@ -28,26 +29,6 @@ const MAX_URLS_PER_BATCH = 25;
 interface AddTranscriptionModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-function summarizeEnqueueResult(result: EnqueueTranscriptionsResponse): string {
-  const { accepted, skipped, rejected } = result;
-
-  if (skipped.length === 0 && rejected.length === 0) {
-    return `${accepted.length} ${accepted.length === 1 ? "video" : "videos"} queued for transcription.`;
-  }
-
-  const parts = [accepted.length === 0 ? "Nothing queued" : `${accepted.length} queued`];
-
-  if (skipped.length > 0) {
-    parts.push(`${skipped.length} skipped (already in your library)`);
-  }
-
-  if (rejected.length > 0) {
-    parts.push(`${rejected.length} rejected`);
-  }
-
-  return `${parts.join(", ")}.`;
 }
 
 export default function AddTranscriptionModal({
@@ -152,9 +133,7 @@ export default function AddTranscriptionModal({
                 className="border-destructive/40 bg-destructive/5 rounded-md border p-3"
               >
                 <h3 id="rejectedUrlsHeading" className="text-destructive text-sm font-medium">
-                  {rejected.length === 1
-                    ? "1 URL was not added"
-                    : `${rejected.length} URLs were not added`}
+                  {rejectedUrlsHeading(rejected.length)}
                 </h3>
                 <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
                   {rejected.map(({ url, reason }, index) => (

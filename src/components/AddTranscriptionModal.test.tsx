@@ -117,66 +117,6 @@ describe("AddTranscriptionModal", () => {
       );
     });
 
-    it("keeps the noun singular for a batch of one", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: [],
-        rejected: [],
-      });
-
-      renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith("1 video queued for transcription."),
-      );
-    });
-
-    it("mentions skipped videos already in the library", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: ["https://youtu.be/bbb"],
-        rejected: [],
-      });
-
-      renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          "1 queued, 1 skipped (already in your library).",
-        ),
-      );
-    });
-
-    it("counts the rejected videos", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: [],
-        rejected: [{ url: "https://youtu.be/ccc", reason: "Invalid URL" }],
-      });
-
-      renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith("1 queued, 1 rejected."),
-      );
-    });
-
-    it("covers skipped and rejected together", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: ["https://youtu.be/bbb"],
-        rejected: [{ url: "https://youtu.be/ccc", reason: "Invalid URL" }],
-      });
-
-      renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          "1 queued, 1 skipped (already in your library), 1 rejected.",
-        ),
-      );
-    });
-
     it("reports an empty batch as info rather than success", async () => {
       mutateAsync.mockResolvedValue({
         accepted: [],
