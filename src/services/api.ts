@@ -399,9 +399,9 @@ export async function fetchTranscription(id: string, includeAudio = true) {
   return apiFetch<YouTubeTranscriptionDetailResponse>(`/api/youtube/transcriptions/${id}${query}`);
 }
 
+/** Queues a batch of videos. The API files each one under the YouTube Channel that uploaded it. */
 export async function createTranscriptions(
   urls: string[],
-  channelId: string,
   customPrompt?: string,
   generateAudio?: boolean,
 ) {
@@ -409,7 +409,6 @@ export async function createTranscriptions(
     method: "POST",
     body: JSON.stringify({
       urls,
-      channelId,
       ...(customPrompt ? { customPrompt } : {}),
       ...(generateAudio !== undefined ? { generateAudio } : {}),
     }),

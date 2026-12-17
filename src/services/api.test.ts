@@ -5,6 +5,7 @@ import {
   archiveArticle,
   checkBookmark,
   clearStoredSession,
+  createTranscriptions,
   deleteCategory,
   fetchBookmarks,
   getApiBaseUrl,
@@ -99,6 +100,31 @@ describe("saveNote", () => {
         }),
       }),
     );
+  });
+});
+
+describe("createTranscriptions", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    localStorage.clear();
+  });
+
+  it("POSTs the batch with no channelId, so the API files each video under its uploader", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ accepted: [], skipped: [], rejected: [] }));
+
+    await createTranscriptions(["https://youtu.be/aaa"], "Focus on the demos", true);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("/api/youtube/transcriptions");
+    expect(init.method).toBe("POST");
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body).toEqual({
+      urls: ["https://youtu.be/aaa"],
+      customPrompt: "Focus on the demos",
+      generateAudio: true,
+    });
+    expect(body).not.toHaveProperty("channelId");
   });
 });
 

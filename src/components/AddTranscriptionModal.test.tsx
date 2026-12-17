@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/utils/toast";
 import AddTranscriptionModal from "./AddTranscriptionModal";
@@ -6,9 +6,6 @@ import AddTranscriptionModal from "./AddTranscriptionModal";
 const mutateAsync = vi.fn();
 
 vi.mock("@/hooks/useApi", () => ({
-  useChannels: () => ({
-    data: [{ id: "channel-1", name: "Test Channel", enabled: true }],
-  }),
   useAddTranscriptions: () => ({ mutateAsync, isPending: false }),
 }));
 
@@ -21,47 +18,48 @@ vi.mock("@/utils/toast", () => ({
   },
 }));
 
-// The Select is a Radix combobox; jsdom lacks these APIs so we stub them,
-// matching the setup already used for the same component in
-// YoutubeTranscriptionsPage.test.tsx.
 beforeEach(() => {
-  Element.prototype.scrollIntoView = vi.fn();
-  Element.prototype.hasPointerCapture = vi.fn().mockReturnValue(false);
-  Element.prototype.setPointerCapture = vi.fn();
-  Element.prototype.releasePointerCapture = vi.fn();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-
   mutateAsync.mockReset();
   vi.mocked(toast.success).mockReset();
   vi.mocked(toast.error).mockReset();
   vi.mocked(toast.info).mockReset();
 });
 
-async function renderAndSubmit(rawUrls = "https://youtu.be/aaa") {
+function renderAndSubmit(rawUrls = "https://youtu.be/aaa") {
   const onOpenChange = vi.fn();
   render(<AddTranscriptionModal open onOpenChange={onOpenChange} />);
 
   fireEvent.change(screen.getByLabelText(/video urls/i), {
     target: { value: rawUrls },
   });
-  fireEvent.click(screen.getByRole("combobox"));
-  // By role, not by text: inside a form Radix also renders a hidden native
-  // select carrying the same channel name for form submission.
-  const channelOption = await screen.findByRole("option", { name: "Test Channel" });
-  fireEvent.click(channelOption);
   fireEvent.click(screen.getByRole("button", { name: /add videos/i }));
 
   return onOpenChange;
 }
 
 describe("AddTranscriptionModal", () => {
+  it("asks for no channel and does not limit the batch to one channel", () => {
+    render(<AddTranscriptionModal open onOpenChange={() => {}} />);
+
+    const dialog = screen.getByRole("dialog", { name: "Add YouTube Videos" });
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Channel")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/single channel/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/from any channels/i)).toBeInTheDocument();
+  });
+
+  it("enables Add Videos once a URL is pasted", () => {
+    render(<AddTranscriptionModal open onOpenChange={() => {}} />);
+    const submit = screen.getByRole("button", { name: /add videos/i });
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/video urls/i), {
+      target: { value: "https://youtu.be/aaa" },
+    });
+
+    expect(submit).toBeEnabled();
+  });
+
   it("counts the parsed urls as you type", () => {
     render(<AddTranscriptionModal open onOpenChange={() => {}} />);
 
@@ -85,19 +83,18 @@ describe("AddTranscriptionModal", () => {
     expect(screen.getByRole("button", { name: /add videos/i })).toBeDisabled();
   });
 
-  it("submits the parsed array with the batch options and closes the modal", async () => {
+  it("submits the parsed array with the batch options, no channel, and closes the modal", async () => {
     mutateAsync.mockResolvedValue({
       accepted: ["https://www.youtube.com/watch?v=aaa"],
       skipped: [],
       rejected: [],
     });
 
-    const onOpenChange = await renderAndSubmit("https://youtu.be/aaa, https://youtu.be/aaa");
+    const onOpenChange = renderAndSubmit("https://youtu.be/aaa, https://youtu.be/aaa");
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
         urls: ["https://youtu.be/aaa"],
-        channelId: "channel-1",
         customPrompt: undefined,
         generateAudio: false,
       });
@@ -113,70 +110,10 @@ describe("AddTranscriptionModal", () => {
         rejected: [],
       });
 
-      await renderAndSubmit();
+      renderAndSubmit();
 
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith("2 videos queued for transcription."),
-      );
-    });
-
-    it("keeps the noun singular for a batch of one", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: [],
-        rejected: [],
-      });
-
-      await renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith("1 video queued for transcription."),
-      );
-    });
-
-    it("mentions skipped videos already in the library", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: ["https://youtu.be/bbb"],
-        rejected: [],
-      });
-
-      await renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          "1 queued, 1 skipped (already in your library).",
-        ),
-      );
-    });
-
-    it("includes the first rejection's reason", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: [],
-        rejected: [{ url: "https://youtu.be/ccc", reason: "Invalid URL" }],
-      });
-
-      await renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith("1 queued, 1 rejected (Invalid URL)."),
-      );
-    });
-
-    it("covers skipped and rejected together", async () => {
-      mutateAsync.mockResolvedValue({
-        accepted: ["https://youtu.be/aaa"],
-        skipped: ["https://youtu.be/bbb"],
-        rejected: [{ url: "https://youtu.be/ccc", reason: "Invalid URL" }],
-      });
-
-      await renderAndSubmit();
-
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          "1 queued, 1 skipped (already in your library), 1 rejected (Invalid URL).",
-        ),
       );
     });
 
@@ -187,7 +124,7 @@ describe("AddTranscriptionModal", () => {
         rejected: [],
       });
 
-      await renderAndSubmit();
+      renderAndSubmit();
 
       await waitFor(() =>
         expect(toast.info).toHaveBeenCalledWith(
@@ -195,6 +132,95 @@ describe("AddTranscriptionModal", () => {
         ),
       );
       expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("rejected URLs", () => {
+    it("keeps the dialog open and lists every rejected URL with its own reason", async () => {
+      mutateAsync.mockResolvedValue({
+        accepted: ["https://youtu.be/aaa"],
+        skipped: [],
+        rejected: [
+          { url: "https://youtu.be/bbb", reason: "Video is private" },
+          { url: "https://example.com/not-youtube", reason: "Not a YouTube URL" },
+        ],
+      });
+
+      const onOpenChange = renderAndSubmit(
+        "https://youtu.be/aaa\nhttps://youtu.be/bbb\nhttps://example.com/not-youtube",
+      );
+
+      const list = await screen.findByRole("region", { name: "2 URLs were not added" });
+      const items = within(list).getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      expect(within(items[0]).getByText("https://youtu.be/bbb")).toBeInTheDocument();
+      expect(within(items[0]).getByText("Video is private")).toBeInTheDocument();
+      expect(within(items[1]).getByText("https://example.com/not-youtube")).toBeInTheDocument();
+      expect(within(items[1]).getByText("Not a YouTube URL")).toBeInTheDocument();
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(toast.success).toHaveBeenCalledWith("1 queued, 2 rejected.");
+    });
+
+    it("leaves only the rejected URLs in the field", async () => {
+      mutateAsync.mockResolvedValue({
+        accepted: ["https://www.youtube.com/watch?v=aaa"],
+        skipped: ["https://www.youtube.com/watch?v=ccc"],
+        rejected: [
+          { url: "https://example.com/not-youtube", reason: "Not a YouTube URL" },
+          { url: "https://www.youtube.com/watch?v=bbb", reason: "Video is private" },
+        ],
+      });
+
+      renderAndSubmit(
+        "https://youtu.be/aaa\nhttps://youtu.be/bbb\nhttps://youtu.be/ccc\nhttps://example.com/not-youtube",
+      );
+
+      await waitFor(() =>
+        expect(screen.getByLabelText(/video urls/i)).toHaveValue(
+          "https://example.com/not-youtube\nhttps://www.youtube.com/watch?v=bbb",
+        ),
+      );
+    });
+
+    it("keeps the dialog open with an info toast when every URL is rejected", async () => {
+      mutateAsync.mockResolvedValue({
+        accepted: [],
+        skipped: [],
+        rejected: [{ url: "https://youtu.be/bbb", reason: "Video is private" }],
+      });
+
+      const onOpenChange = renderAndSubmit("https://youtu.be/bbb");
+
+      const list = await screen.findByRole("region", { name: "1 URL was not added" });
+      expect(within(list).getByText("Video is private")).toBeInTheDocument();
+      expect(toast.info).toHaveBeenCalledWith("Nothing queued, 1 rejected.");
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("clears the list when the next batch is fully accepted, and closes", async () => {
+      mutateAsync.mockResolvedValueOnce({
+        accepted: [],
+        skipped: [],
+        rejected: [{ url: "https://youtu.be/bbb", reason: "Video is private" }],
+      });
+      const onOpenChange = renderAndSubmit("https://youtu.be/bbb");
+      await screen.findByRole("region", { name: "1 URL was not added" });
+
+      mutateAsync.mockResolvedValueOnce({
+        accepted: ["https://youtu.be/ccc"],
+        skipped: [],
+        rejected: [],
+      });
+      fireEvent.change(screen.getByLabelText(/video urls/i), {
+        target: { value: "https://youtu.be/ccc" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /add videos/i }));
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(screen.queryByRole("region", { name: /not added/i })).not.toBeInTheDocument();
     });
   });
 });

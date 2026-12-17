@@ -282,7 +282,7 @@ const ADD_PATHS: {
     useAdd: () => {
       const { mutateAsync } = useAddTranscriptions();
       return (generateAudio) =>
-        mutateAsync({ urls: ["https://youtu.be/x"], channelId: "ch-1", generateAudio });
+        mutateAsync({ urls: ["https://youtu.be/x"], generateAudio });
     },
     job: { ...queued("yt-1"), source_type: "transcription" },
   },
