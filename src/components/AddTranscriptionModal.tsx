@@ -71,6 +71,7 @@ export default function AddTranscriptionModal({
       notify(summarizeEnqueueResult(result));
       if (result.rejected.length > 0) {
         setRejected(result.rejected);
+        setRawUrls(result.rejected.map(({ url }) => url).join("\n"));
         return;
       }
       onOpenChange(false);

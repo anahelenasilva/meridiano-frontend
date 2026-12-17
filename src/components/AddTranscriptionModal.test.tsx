@@ -160,10 +160,28 @@ describe("AddTranscriptionModal", () => {
 
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(screen.getByRole("dialog")).toBeInTheDocument();
-      expect(screen.getByLabelText(/video urls/i)).toHaveValue(
-        "https://youtu.be/aaa\nhttps://youtu.be/bbb\nhttps://example.com/not-youtube",
-      );
       expect(toast.success).toHaveBeenCalledWith("1 queued, 2 rejected.");
+    });
+
+    it("leaves only the rejected URLs in the field", async () => {
+      mutateAsync.mockResolvedValue({
+        accepted: ["https://www.youtube.com/watch?v=aaa"],
+        skipped: ["https://www.youtube.com/watch?v=ccc"],
+        rejected: [
+          { url: "https://example.com/not-youtube", reason: "Not a YouTube URL" },
+          { url: "https://www.youtube.com/watch?v=bbb", reason: "Video is private" },
+        ],
+      });
+
+      renderAndSubmit(
+        "https://youtu.be/aaa\nhttps://youtu.be/bbb\nhttps://youtu.be/ccc\nhttps://example.com/not-youtube",
+      );
+
+      await waitFor(() =>
+        expect(screen.getByLabelText(/video urls/i)).toHaveValue(
+          "https://example.com/not-youtube\nhttps://www.youtube.com/watch?v=bbb",
+        ),
+      );
     });
 
     it("keeps the dialog open with an info toast when every URL is rejected", async () => {
