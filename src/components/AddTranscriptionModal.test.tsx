@@ -166,6 +166,22 @@ describe("AddTranscriptionModal", () => {
       expect(toast.success).toHaveBeenCalledWith("1 queued, 2 rejected.");
     });
 
+    it("keeps the dialog open with an info toast when every URL is rejected", async () => {
+      mutateAsync.mockResolvedValue({
+        accepted: [],
+        skipped: [],
+        rejected: [{ url: "https://youtu.be/bbb", reason: "Video is private" }],
+      });
+
+      const onOpenChange = renderAndSubmit("https://youtu.be/bbb");
+
+      const list = await screen.findByRole("region", { name: "1 URL was not added" });
+      expect(within(list).getByText("Video is private")).toBeInTheDocument();
+      expect(toast.info).toHaveBeenCalledWith("Nothing queued, 1 rejected.");
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
     it("clears the list when the next batch is fully accepted, and closes", async () => {
       mutateAsync.mockResolvedValueOnce({
         accepted: [],
