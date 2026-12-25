@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { ESLint, type Linter } from "eslint";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const eslint = new ESLint({ cwd: fileURLToPath(new URL("../..", import.meta.url)) });
 
@@ -9,6 +9,10 @@ async function errorsFor(filePath: string, code: string): Promise<Linter.LintMes
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((m) => m.severity === 2);
 }
+
+// The first lint loads ESLint and its plugins, seconds of work on a busy machine.
+// It runs here so that load does not count against the first test's 5s timeout.
+beforeAll(() => errorsFor("src/pages/PlantedPage.tsx", ""), 60_000);
 
 const MERIDIANO_DAY = "src/utils/meridiano-day.ts";
 

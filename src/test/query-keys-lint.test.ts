@@ -1,12 +1,16 @@
 // @vitest-environment node
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 async function keyErrors(code: string, filePath = "src/hooks/usePlanted.ts") {
   const eslint = new ESLint({ cwd: process.cwd() });
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((m) => m.ruleId === "no-restricted-syntax").map((m) => m.message);
 }
+
+// The first lint loads ESLint and its plugins, seconds of work on a busy machine.
+// It runs here so that load does not count against the first test's 5s timeout.
+beforeAll(() => keyErrors(""), 60_000);
 
 const HEADER = 'import { useQuery, useQueryClient } from "@tanstack/react-query";\n';
 
