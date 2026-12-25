@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "serve": "node deploy/serve.mjs",
     "generate:api-types": "openapi-typescript ${OPENAPI_SPEC_URL:-https://raw.githubusercontent.com/anahelenasilva/meridiano-nestjs/main/openapi.json} -o src/types/api.ts",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "lint:boundaries": "depcruise src --output-type err-long",
     "typecheck": "tsc --noEmit && tsc --noEmit -p .sandcastle/agent-workflows",
     "test": "vitest run",
